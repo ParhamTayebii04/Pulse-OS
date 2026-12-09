@@ -315,29 +315,6 @@ a {
 
 @media (max-width: 768px) {
 
-    /* Keep desktop icons visible and separated */
-    .desktop-icons {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(80px, 1fr));
-        align-content: start;
-
-        gap: 16px;
-
-        width: min(220px, calc(100vw - 32px));
-
-        padding: 20px;
-
-        box-sizing: border-box;
-    }
-
-    /* Comfortable touch targets */
-    .desktop-icon {
-        min-width: 76px;
-        min-height: 76px;
-
-        touch-action: manipulation;
-    }
-
     /* Windows become almost full-screen */
     .window {
         position: fixed !important;
@@ -380,27 +357,6 @@ a {
         -webkit-overflow-scrolling: touch;
     }
 
-    /* Keep dock inside viewport */
-    .taskbar,
-    .dock {
-        left: 8px !important;
-        right: 8px !important;
-        bottom: 8px !important;
-
-        width: auto !important;
-        max-width: none !important;
-
-        box-sizing: border-box;
-    }
-
-    .taskbar button,
-    .dock button {
-        min-width: 44px;
-        min-height: 44px;
-
-        touch-action: manipulation;
-    }
-
     /* Guide */
     .pulse-guide {
         padding: 12px;
@@ -415,18 +371,6 @@ a {
 
 /* Small phones */
 @media (max-width: 420px) {
-
-    .desktop-icons {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 10px;
-
-        padding: 14px;
-    }
-
-    .desktop-icon {
-        min-width: 70px;
-        min-height: 70px;
-    }
 
     .window {
         top: 4px !important;

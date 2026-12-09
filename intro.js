@@ -6,7 +6,7 @@
 (() => {
     "use strict";
 
-    const TOTAL_DURATION = 2200; // زمان ایده‌آل برای حس یک بوت واقعی و خفن
+    const TOTAL_DURATION = 2200;
     const FADE_DURATION = 500;
 
     const boot = document.getElementById("boot-intro");
@@ -27,9 +27,14 @@
         document.body.classList.remove("boot-lock");
     }
 
+    function notifyBootComplete() {
+        window.dispatchEvent(new CustomEvent("pulse:boot-complete"));
+    }
+
     function removeBoot() {
         if (boot.isConnected) boot.remove();
         unlockPage();
+        notifyBootComplete();
     }
 
     function finishBoot() {
@@ -60,7 +65,7 @@
                 const elapsed = now - startTime;
                 const progress = Math.min(elapsed / duration, 1);
                 const characters = Math.floor(text.length * progress);
-                
+
                 element.textContent = text.slice(0, characters);
 
                 if (progress < 1) {
@@ -87,7 +92,6 @@
             if (!finished) brand?.classList.add("is-visible");
         }, 100);
 
-        // لاگ‌های جذاب سیستم‌عامل
         typeLog(logOne, "SEC_AUTH: PARHAM // LEVEL_10 ACCESS", 400, 200);
         typeLog(logTwo, "LOADING KERNEL: PULSE_OS v2.6.4...", 400, 700);
         typeLog(logThree, "ENVIRONMENT ONLINE. READY.", 300, 1300);
@@ -116,7 +120,6 @@
     }
 
     try {
-        // ساختار HTML داخلی پیشرفته و سایبرپانک
         boot.innerHTML = `
             <div class="boot-intro__glow" aria-hidden="true"></div>
             <div class="boot-intro__content" style="border: 1px solid rgba(0, 220, 255, 0.3); box-shadow: 0 0 40px rgba(0, 220, 255, 0.08);">
@@ -124,7 +127,7 @@
                     <div class="boot-intro__brand" data-boot-brand style="letter-spacing: 0.3em; color: #00dcff;">PULSE OS</div>
                     <span style="font-size: 9px; color: #d4af37; font-family: monospace;">[SECURE KERNEL]</span>
                 </div>
-                
+
                 <div class="boot-intro__terminal" aria-live="polite" style="gap: 6px;">
                     <div class="boot-intro__line" data-boot-status="one">
                         <span class="boot-intro__prompt" style="color: #d4af37;">❯</span>

@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Pulse OS — Interactive portfolio of Parham.">
+    <meta name="description" content="Pulse OS — Interactive portfolio of Parham Tayebi.">
 
-    <title>Pulse OS — Parham</title>
+    <title>Pulse OS</title>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,14 +13,264 @@
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="Base.css">
-    <link rel="stylesheet" href="desktop.css">
-    <link rel="stylesheet" href="windows.css">
-    <link rel="stylesheet" href="terminal.css">
-    <link rel="stylesheet" href="CssIntro.css">
+    <link rel="stylesheet" href="Base.css?v=3">
+    <link rel="stylesheet" href="Desktop.css?v=3">
+    <link rel="stylesheet" href="Windows.css?v=3">
+    <link rel="stylesheet" href="Terminal.css?v=3">
+    <link rel="stylesheet" href="CssIntro.css?v=3">
+
+    <style>
+        @keyframes pulseSlideFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes pulseRestorePop {
+            0% {
+                opacity: 0.35;
+                transform: scale(0.9);
+            }
+            70% {
+                opacity: 1;
+                transform: scale(1.02);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .pulse-anim-enter {
+            animation: pulseSlideFadeIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .pulse-anim-restore {
+            animation: pulseRestorePop 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .pulse-selectable.is-selected,
+        .desktop-icon.is-selected,
+        .folder-icon-tile.is-selected {
+            outline: 2px solid var(--cyan, #22d3ee) !important;
+            border-color: rgba(34, 211, 238, 0.9) !important;
+            background: rgba(34, 211, 238, 0.16) !important;
+            box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.16), inset 0 0 14px rgba(34, 211, 238, 0.12) !important;
+        }
+
+        /* Dragged icon is pushing against another icon and cannot go further */
+        .desktop-icon.is-drag-blocked {
+            outline: 2px dashed rgba(251, 113, 133, 0.75) !important;
+        }
+
+        .desktop-icon.drop-target-hover {
+            outline: 2px dashed var(--gold, #d4af37) !important;
+            background: rgba(212, 175, 55, 0.18) !important;
+            transform: scale(1.04);
+        }
+
+        /* Windows-style Blue Selection Marquee */
+        #pulseSelectionMarquee {
+            position: fixed;
+            display: none;
+            pointer-events: none;
+            z-index: 9990;
+            border: 1px solid rgba(56, 189, 248, 0.9);
+            background: rgba(56, 189, 248, 0.18);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+            border-radius: 2px;
+        }
+
+        .pulse-list-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.025);
+            transition: border-color 150ms ease, background 150ms ease;
+        }
+
+        .pulse-list-row:hover {
+            border-color: rgba(212, 175, 55, 0.45);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .pulse-ctx-item {
+            position: relative;
+            width: 100%;
+            padding: 8px 11px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text, #f8fafc);
+            font-family: var(--font-code, monospace);
+            font-size: 11px;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            transition: background 130ms ease, color 130ms ease;
+        }
+
+        .pulse-ctx-item:hover,
+        .pulse-ctx-item.has-submenu:hover,
+        .pulse-ctx-item.has-submenu.is-open {
+            background: rgba(212, 175, 55, 0.16);
+            color: var(--gold, #d4af37);
+        }
+
+        .pulse-ctx-submenu {
+            display: none;
+            position: absolute;
+            top: -6px;
+            left: 100%;
+            padding-left: 6px;
+            z-index: 10000;
+        }
+
+        .pulse-ctx-submenu-inner {
+            min-width: 170px;
+            padding: 6px;
+            border-radius: 12px;
+            border: 1px solid var(--border-gold, rgba(212, 175, 55, 0.35));
+            background: var(--popup-bg, rgba(10, 15, 24, 0.98));
+            backdrop-filter: blur(14px);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .pulse-ctx-item.has-submenu:hover .pulse-ctx-submenu,
+        .pulse-ctx-item.has-submenu.is-open .pulse-ctx-submenu {
+            display: block;
+        }
+
+        /* Seamless Note Surface */
+        .pulse-note-sheet {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 18px 20px;
+            border-radius: 14px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0.012) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+        }
+
+        .pulse-note-title-input {
+            width: 100%;
+            border: none;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+            background: transparent;
+            color: var(--gold-light, #facc15);
+            font-family: var(--font-code, monospace);
+            font-size: 16px;
+            font-weight: 700;
+            padding: 6px 2px 10px 2px;
+            outline: none;
+            transition: border-color 180ms ease;
+        }
+
+        .pulse-note-title-input:focus {
+            border-bottom-color: var(--cyan, #22d3ee);
+        }
+
+        .pulse-note-body-area {
+            width: 100%;
+            min-height: 260px;
+            border: none;
+            background: transparent;
+            color: var(--text, #f8fafc);
+            font-family: var(--font-main, sans-serif);
+            font-size: 13px;
+            line-height: 1.9;
+            resize: vertical;
+            outline: none;
+            padding: 4px 2px;
+        }
+
+        /* Folder Icon Grid */
+        .folder-icon-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+            gap: 10px;
+            min-height: 140px;
+            padding: 8px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(0, 0, 0, 0.18);
+        }
+
+        .folder-icon-tile {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 6px;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--text);
+            font-family: var(--font-code);
+            font-size: 10px;
+            text-align: center;
+            cursor: pointer;
+            user-select: none;
+            transition: background 140ms ease, border-color 140ms ease;
+        }
+
+        .folder-icon-tile:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(212, 175, 55, 0.3);
+        }
+
+        /* Custom OS Modal Backdrop */
+        .pulse-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 10050;
+            background: rgba(2, 6, 12, 0.72);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .pulse-modal-backdrop.is-open {
+            display: flex;
+        }
+
+        .pulse-modal-card {
+            width: 100%;
+            max-width: 390px;
+            border-radius: 16px;
+            border: 1px solid var(--border-gold, rgba(212, 175, 55, 0.4));
+            background: rgba(11, 16, 26, 0.98);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            animation: pulseSlideFadeIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+    </style>
 </head>
 
 <body>
+
+    <div id="pulseSelectionMarquee"></div>
 
     <!-- =====================================================
          PULSE BACKGROUND
@@ -50,11 +300,11 @@
 
 
         <!-- =================================================
-             DESKTOP ICONS (MODERN STYLE)
+             DESKTOP ICONS (DEFAULT ORDER IS SET IN OS.js -> DEFAULT_DESKTOP_ORDER)
         ================================================== -->
-        <section class="desktop-icons">
+        <section class="desktop-icons" id="desktopIconsContainer">
 
-            <button class="desktop-icon" data-app="about" type="button">
+            <button class="desktop-icon" data-app="about" data-system-app="true" type="button">
                 <div class="app-icon-box blue-glow">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
@@ -65,36 +315,14 @@
                 <span>This PC</span>
             </button>
 
-            <button class="desktop-icon" data-app="projects" type="button">
-                <div class="app-icon-box gold-glow">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-                    </svg>
+            <button class="desktop-icon" data-app="recycle-bin" data-system-app="true" type="button">
+                <div class="app-icon-box purple-glow" style="display: grid; place-items: center; font-size: 20px;">
+                    🗑️
                 </div>
-                <span>Projects</span>
+                <span>Recycle Bin</span>
             </button>
 
-            <button class="desktop-icon" data-app="terminal" type="button">
-                <div class="app-icon-box cyan-glow">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="4 17 10 11 4 5"></polyline>
-                        <line x1="12" y1="19" x2="20" y2="19"></line>
-                    </svg>
-                </div>
-                <span>Terminal</span>
-            </button>
-
-            <button class="desktop-icon" data-app="contact" type="button">
-                <div class="app-icon-box green-glow">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                        <polyline points="22,6 12,13 2,6"></polyline>
-                    </svg>
-                </div>
-                <span>Contact</span>
-            </button>
-
-            <button class="desktop-icon" data-app="settings" type="button">
+            <button class="desktop-icon" data-app="settings" data-system-app="true" type="button">
                 <div class="app-icon-box blue-glow">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="3"></circle>
@@ -104,14 +332,43 @@
                 <span>Settings</span>
             </button>
 
-            <button class="desktop-icon" data-app="game-snake" type="button">
+            <button class="desktop-icon" data-app="projects" data-system-app="true" type="button">
+                <div class="app-icon-box gold-glow">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                </div>
+                <span>Projects</span>
+            </button>
+
+            <button class="desktop-icon" data-app="terminal" data-system-app="true" type="button">
+                <div class="app-icon-box cyan-glow">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="4 17 10 11 4 5"></polyline>
+                        <line x1="12" y1="19" x2="20" y2="19"></line>
+                    </svg>
+                </div>
+                <span>Terminal</span>
+            </button>
+
+            <button class="desktop-icon" data-app="contact" data-system-app="true" type="button">
+                <div class="app-icon-box green-glow">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                        <polyline points="22,6 12,13 2,6"></polyline>
+                    </svg>
+                </div>
+                <span>Contact</span>
+            </button>
+
+            <button class="desktop-icon" data-app="game-snake" data-system-app="true" type="button">
                 <div class="app-icon-box green-glow" style="display: grid; place-items: center; font-size: 20px;">
                     🐍
                 </div>
                 <span>Snake</span>
             </button>
 
-            <button class="desktop-icon" data-app="game-tictactoe" type="button">
+            <button class="desktop-icon" data-app="game-tictactoe" data-system-app="true" type="button">
                 <div class="app-icon-box gold-glow">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -121,7 +378,7 @@
                 <span>Tic-Tac-Toe</span>
             </button>
 
-            <button class="desktop-icon" data-app="game-guess" type="button">
+            <button class="desktop-icon" data-app="game-guess" data-system-app="true" type="button">
                 <div class="app-icon-box purple-glow">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="10"></circle>
@@ -136,10 +393,10 @@
 
 
         <!-- =================================================
-             WINDOWS (بخش پنجره‌ها بدون تغییر و کاملاً محفوظ)
+             WINDOWS
         ================================================== -->
 
-        <!-- 1. ABOUT WINDOW -->
+        <!-- 1. THIS PC WINDOW (FUNCTIONAL VERTICAL LIST + ACTIONS) -->
         <section class="app-window" id="window-about" data-window="about">
             <div class="window-titlebar">
                 <div class="window-title">
@@ -153,12 +410,54 @@
                 </div>
             </div>
 
-            <div class="window-content about-content">
+            <div class="window-content explorer-content">
+                <div class="ex-toolbar">
+                    <button type="button" class="ex-btn" id="thisPcNewFolderBtn">＋ New folder</button>
+                    <button type="button" class="ex-btn" id="thisPcNewNoteBtn">＋ New note</button>
+                    <span class="ex-sep"></span>
+                    <button type="button" class="ex-btn" id="thisPcRenameBtn" disabled>✏ Rename</button>
+                    <button type="button" class="ex-btn ex-btn-danger" id="thisPcDeleteBtn" disabled>🗑 Delete</button>
+                    <span class="ex-sep"></span>
+                    <button type="button" class="ex-btn" id="thisPcViewToggleBtn">☰ Details</button>
+                    <button type="button" class="ex-btn ex-btn-accent" id="openPcPropertiesFromBtn">⚙ Properties</button>
+                </div>
+
+                <div class="ex-address">
+                    <div class="ex-path">
+                        <span class="ex-crumb is-static" id="thisPcPathLabel">This PC</span>
+                    </div>
+                    <input type="text" id="thisPcFilterInput" class="ex-search" placeholder="Search This PC" autocomplete="off" spellcheck="false">
+                </div>
+
+                <div class="ex-body">
+                    <aside class="ex-sidebar" id="thisPcSidebar"></aside>
+                    <div class="ex-main" id="thisPcVerticalList"></div>
+                </div>
+
+                <div class="ex-status" id="thisPcStatusBar">0 items</div>
+            </div>
+        </section>
+
+        <!-- 1B. THIS PC PROPERTIES WINDOW (SYSTEM SPEC + INTERACTIVE LAB) -->
+        <section class="app-window" id="window-pc-properties" data-window="pc-properties">
+            <div class="window-titlebar">
+                <div class="window-title">
+                    <span class="window-icon">⚙</span>
+                    <span>This PC — Properties &amp; System Lab</span>
+                </div>
+                <div class="window-controls">
+                    <button class="window-btn minimize" type="button" aria-label="Minimize">−</button>
+                    <button class="window-btn maximize" type="button" aria-label="Maximize">□</button>
+                    <button class="window-btn close" type="button" aria-label="Close">×</button>
+                </div>
+            </div>
+
+            <div class="window-content about-content" style="display: flex; flex-direction: column; gap: 18px;">
                 <div class="profile-header">
                     <div class="profile-avatar">P</div>
                     <div>
                         <h2>Parham</h2>
-                        <p>Full Stack Developer</p>
+                        <p>Full Stack Developer • Pulse OS Properties</p>
                     </div>
                 </div>
 
@@ -182,9 +481,9 @@
                     </article>
 
                     <article class="spec-card">
-                        <span class="spec-label">STATUS</span>
-                        <strong class="online-text">AVAILABLE</strong>
-                        <small>Ready to build</small>
+                        <span class="spec-label">HOST TIER</span>
+                        <strong class="online-text">CF FREE</strong>
+                        <small>Static + LocalStorage</small>
                     </article>
                 </div>
 
@@ -202,6 +501,73 @@
                         <span>Git</span>
                     </div>
                 </div>
+
+                <div style="border-top: 1px solid var(--border); padding-top: 16px; display: flex; flex-direction: column; gap: 12px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                        <div>
+                            <div class="section-heading" style="margin: 0;">
+                                <span>02</span>
+                                <h3>Interactive System Lab</h3>
+                            </div>
+                            <p dir="rtl" style="font-size: 11px; color: var(--text-muted); margin: 4px 0 0 0; text-align: right;">
+                                اجرای زنده دستورات جاوااسکریپت و مدیریت پنجره‌های فعال سیستم
+                            </p>
+                        </div>
+
+                        <div style="display: flex; gap: 6px;">
+                            <button type="button" class="pc-tab-btn" data-pc-tab="runner" style="padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border-gold); background: rgba(212,175,55,0.15); color: var(--gold); font-family: var(--font-code); font-size: 10px; cursor: pointer;">
+                                ⚡ Live Code
+                            </button>
+                            <button type="button" class="pc-tab-btn" data-pc-tab="monitor" style="padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--text-soft); font-family: var(--font-code); font-size: 10px; cursor: pointer;">
+                                📊 Apps &amp; Storage
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="pcTabRunner" style="display: flex; flex-direction: column; gap: 10px; padding: 13px; border-radius: 12px; border: 1px solid var(--border); background: rgba(0,0,0,0.24);">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;">
+                            <span style="font-family: var(--font-code); font-size: 10px; color: var(--cyan);">QUICK DEMOS:</span>
+                            <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                                <button type="button" class="pc-preset-btn" data-code="Math.random().toString(36).slice(-10).toUpperCase()" style="padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(192,132,252,0.35); background: rgba(192,132,252,0.1); color: #d8b4fe; font-family: var(--font-code); font-size: 9px; cursor: pointer;">
+                                    🔑 Generate Password
+                                </button>
+                                <button type="button" class="pc-preset-btn" data-code="new Date().toLocaleDateString('fa-IR')" style="padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(212,175,55,0.35); background: rgba(212,175,55,0.1); color: var(--gold); font-family: var(--font-code); font-size: 9px; cursor: pointer;">
+                                    📅 Persian Date
+                                </button>
+                                <button type="button" id="pcPresetMathBtn" style="padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(34,211,238,0.35); background: rgba(34,211,238,0.1); color: var(--cyan); font-family: var(--font-code); font-size: 9px; cursor: pointer;">
+                                    🚀 CPU Speed (1M)
+                                </button>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 8px; align-items: stretch;">
+                            <textarea id="pcSnippetInput" rows="2" spellcheck="false" placeholder="Write any JavaScript expression here..." style="flex: 1; padding: 9px 11px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.1); background: rgba(5,8,12,0.8); color: #e2e8f0; font-family: var(--font-code); font-size: 11px; resize: vertical; outline: none;">Math.random().toString(36).slice(-10).toUpperCase()</textarea>
+                            <button type="button" id="pcRunSnippetBtn" style="padding: 0 14px; border-radius: 9px; border: 1px solid rgba(52,211,153,0.45); background: rgba(52,211,153,0.16); color: #34d399; font-family: var(--font-code); font-size: 10px; font-weight: 700; cursor: pointer;">
+                                ▶ RUN
+                            </button>
+                        </div>
+
+                        <div style="padding: 9px 11px; border-radius: 9px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); display: flex; flex-direction: column; gap: 3px;">
+                            <span style="font-family: var(--font-code); font-size: 9px; color: var(--text-muted); letter-spacing: 0.06em;">RESULT</span>
+                            <div id="pcSnippetOutput" style="font-family: var(--font-code); font-size: 12px; color: #34d399; word-break: break-word;">
+                                Ready — Click RUN or choose a Quick Demo above.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="pcTabMonitor" style="display: none; flex-direction: column; gap: 10px; padding: 13px; border-radius: 12px; border: 1px solid var(--border); background: rgba(0,0,0,0.24);">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                            <span style="font-family: var(--font-code); font-size: 10px; color: var(--cyan);" id="pcStorageSummary">SAVED DATA: --</span>
+                            <button type="button" id="pcRefreshMonitorBtn" style="padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border); background: rgba(255,255,255,0.05); color: var(--text-soft); font-family: var(--font-code); font-size: 9px; cursor: pointer;">
+                                ↻ Refresh Status
+                            </button>
+                        </div>
+                        <p dir="rtl" style="font-size: 11px; color: var(--text-muted); margin: 0; text-align: right;">
+                            روی هر برنامه کلیک کنید تا مستقیم باز شود:
+                        </p>
+                        <div id="pcWindowList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 7px; font-family: var(--font-code); font-size: 10px;"></div>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -214,9 +580,9 @@
                     <span>Projects</span>
                 </div>
                 <div class="window-controls">
-                    <button class="window-btn minimize" type="button">−</button>
-                    <button class="window-btn maximize" type="button">□</button>
-                    <button class="window-btn close" type="button">×</button>
+                    <button class="window-btn minimize" type="button" aria-label="Minimize">−</button>
+                    <button class="window-btn maximize" type="button" aria-label="Maximize">□</button>
+                    <button class="window-btn close" type="button" aria-label="Close">×</button>
                 </div>
             </div>
 
@@ -234,16 +600,34 @@
                             <span class="project-status">LIVE</span>
                         </div>
                         <h3>Vira Elevator Mazandaran</h3>
-                        <p>A modern Persian RTL website for an elevator engineering company in Mazandaran.</p>
+                        <p dir="rtl" style="text-align: right;">وب‌سایت مدرن و راست‌به‌چپ برای یک مجموعه مهندسی و طراحی آسانسور در مازندران.</p>
                         <div class="tech-stack">
                             <span>HTML</span>
                             <span>CSS</span>
                             <span>JavaScript</span>
                             <span>Three.js</span>
                         </div>
-                        <a class="project-button" href="#" target="_blank" rel="noopener noreferrer">
+                        <a class="project-button" href="https://parhamtayebii04.github.io/vira/" target="_blank" rel="noopener noreferrer">
                             Live Preview <span>↗</span>
                         </a>
+                    </article>
+
+                    <article class="project-card">
+                        <div class="project-top">
+                            <div class="project-folder">📁</div>
+                            <span class="project-status" style="color: var(--cyan); border-color: rgba(34,211,238,0.35); background: rgba(34,211,238,0.1);">IN PROGRESS</span>
+                        </div>
+                        <h3>مشاوره استاد کلانتری</h3>
+                        <p dir="rtl" style="text-align: right;">پلتفرم مشاوره و برنامه‌ریزی تحصیلی در حال توسعه با رابط تعاملی و ابزارهای کاربردی.</p>
+                        <div class="tech-stack">
+                            <span>HTML5</span>
+                            <span>CSS3</span>
+                            <span>JavaScript</span>
+                            <span>UI/UX</span>
+                        </div>
+                        <span class="project-button" style="opacity: 0.78; cursor: default; pointer-events: none; border-style: dashed;">
+                            under construction
+                        </span>
                     </article>
 
                     <article class="project-card project-placeholder">
@@ -252,7 +636,7 @@
                             <span>SOON</span>
                         </div>
                         <h3>Next Project</h3>
-                        <p>Something new is currently being engineered.</p>
+                        <p dir="rtl" style="text-align: right;">پروژه بعدی هم در راهه و به‌زودی به لیست اضافه می‌شود.</p>
                     </article>
                 </div>
             </div>
@@ -267,9 +651,9 @@
                     <span>Dev Terminal</span>
                 </div>
                 <div class="window-controls">
-                    <button class="window-btn minimize" type="button">−</button>
-                    <button class="window-btn maximize" type="button">□</button>
-                    <button class="window-btn close" type="button">×</button>
+                    <button class="window-btn minimize" type="button" aria-label="Minimize">−</button>
+                    <button class="window-btn maximize" type="button" aria-label="Maximize">□</button>
+                    <button class="window-btn close" type="button" aria-label="Close">×</button>
                 </div>
             </div>
 
@@ -297,32 +681,104 @@
                     <span>Contact</span>
                 </div>
                 <div class="window-controls">
-                    <button class="window-btn minimize" type="button">−</button>
-                    <button class="window-btn maximize" type="button">□</button>
-                    <button class="window-btn close" type="button">×</button>
+                    <button class="window-btn minimize" type="button" aria-label="Minimize">−</button>
+                    <button class="window-btn maximize" type="button" aria-label="Maximize">□</button>
+                    <button class="window-btn close" type="button" aria-label="Close">×</button>
                 </div>
             </div>
 
-            <div class="window-content contact-content">
-                <div class="contact-intro">
-                    <span class="eyebrow">ESTABLISH CONNECTION</span>
-                    <h2>Let's build something <span>great.</span></h2>
-                    <p>Have an idea, project, or just want to talk about technology?</p>
+            <div class="window-content contact-content" style="display: flex; flex-direction: column; gap: 18px;">
+                <div class="contact-intro" dir="rtl" style="text-align: right;">
+                    <span class="eyebrow" dir="ltr">ESTABLISH CONNECTION</span>
+                    <h2>بیایید یک اثر <span>متمایز</span> بسازیم.</h2>
+                    <p>برای همکاری پروژه‌ای، مشاوره یا گفت‌وگو درباره توسعه وب، از راه‌های زیر در ارتباط باشید.</p>
                 </div>
 
                 <div class="contact-links">
-                    <a href="#" target="_blank" rel="noopener noreferrer"><span>GH</span> GitHub</a>
-                    <a href="#" target="_blank" rel="noopener noreferrer"><span>in</span> LinkedIn</a>
-                    <a href="#" target="_blank" rel="noopener noreferrer"><span>✈</span> Telegram</a>
-                    <a href="mailto:hello@example.com"><span>@</span> Email</a>
+                    <a href="https://github.com/ParhamTayebii04" target="_blank" rel="noopener noreferrer">
+                        <span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+                            </svg>
+                        </span>
+                        GitHub
+                    </a>
+
+                    <a href="https://karlancer.com/profile/832970" target="_blank" rel="noopener noreferrer">
+                        <span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                            </svg>
+                        </span>
+                        Karlancer
+                    </a>
+
+                    <a href="https://t.me/ILPARHAMLI" target="_blank" rel="noopener noreferrer">
+                        <span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="22" y1="2" x2="11" y2="13"></line>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                            </svg>
+                        </span>
+                        Telegram
+                    </a>
+
+                    <a href="mailto:Parham.tayebii1116@gmail.com">
+                        <span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                <polyline points="22,6 12,13 2,6"></polyline>
+                            </svg>
+                        </span>
+                        Email
+                    </a>
                 </div>
 
-                <form class="contact-form" id="contactForm">
-                    <input type="text" name="name" placeholder="Your name" required>
-                    <input type="email" name="email" placeholder="Your email" required>
-                    <textarea name="message" placeholder="Your message..." rows="4" required></textarea>
-                    <button type="submit">Send Message <span>→</span></button>
-                </form>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.03);">
+                        <div style="min-width: 0;">
+                            <span style="display: block; font-family: var(--font-code); font-size: 9px; color: var(--text-muted); letter-spacing: 0.08em;">DIRECT EMAIL</span>
+                            <strong style="display: block; font-family: var(--font-code); font-size: 11px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Parham.tayebii1116@gmail.com</strong>
+                        </div>
+                        <button type="button" class="copy-contact-btn" data-copy="Parham.tayebii1116@gmail.com" style="flex: 0 0 auto; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(212,175,55,0.35); background: rgba(212,175,55,0.12); color: var(--gold); font-family: var(--font-code); font-size: 10px; cursor: pointer;">
+                            Copy
+                        </button>
+                    </div>
+
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.03);">
+                        <div style="min-width: 0;">
+                            <span style="display: block; font-family: var(--font-code); font-size: 9px; color: var(--text-muted); letter-spacing: 0.08em;">TELEGRAM HANDLE</span>
+                            <strong style="display: block; font-family: var(--font-code); font-size: 11px; color: var(--cyan);">@ILPARHAMLI</strong>
+                        </div>
+                        <button type="button" class="copy-contact-btn" data-copy="@ILPARHAMLI" style="flex: 0 0 auto; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(34,211,238,0.35); background: rgba(34,211,238,0.12); color: var(--cyan); font-family: var(--font-code); font-size: 10px; cursor: pointer;">
+                            Copy
+                        </button>
+                    </div>
+                </div>
+
+                <div style="padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(16, 185, 129, 0.25); background: rgba(16, 185, 129, 0.05); display: flex; flex-direction: column; gap: 10px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                        <span style="display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-code); font-size: 10px; color: #34d399; letter-spacing: 0.06em;">
+                            <span style="width: 7px; height: 7px; border-radius: 50%; background: #34d399; box-shadow: 0 0 10px #34d399;"></span>
+                            OPEN FOR FREELANCE &amp; PROJECTS
+                        </span>
+                        <span style="font-family: var(--font-code); font-size: 10px; color: var(--text-muted);">UTC+3:30</span>
+                    </div>
+
+                    <p dir="rtl" style="font-size: 12px; line-height: 1.8; color: var(--text-soft); text-align: right; margin: 0;">
+                        آماده پذیرش پروژه‌های طراحی وب‌سایت اختصاصی، لندینگ‌پیج‌های مدرن، رابط‌های تعاملی و توسعه فرانت‌اند و فول‌استک هستم.
+                    </p>
+
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px;">
+                        <button type="button" data-open-window="projects" style="padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border-gold); background: rgba(212,175,55,0.14); color: var(--gold-light); font-family: var(--font-code); font-size: 10px; cursor: pointer;">
+                            📁 Explore Projects
+                        </button>
+                        <button type="button" data-open-window="about" style="padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--text-soft); font-family: var(--font-code); font-size: 10px; cursor: pointer;">
+                            💻 View This PC List
+                        </button>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -335,50 +791,239 @@
                     <span>Control Center</span>
                 </div>
                 <div class="window-controls">
-                    <button class="window-btn minimize" type="button">−</button>
-                    <button class="window-btn maximize" type="button">□</button>
-                    <button class="window-btn close" type="button">×</button>
+                    <button class="window-btn minimize" type="button" aria-label="Minimize">−</button>
+                    <button class="window-btn maximize" type="button" aria-label="Maximize">□</button>
+                    <button class="window-btn close" type="button" aria-label="Close">×</button>
                 </div>
             </div>
 
-            <div class="window-content settings-content">
-                <div class="section-heading">
-                    <span>01</span>
-                    <h3>System Themes</h3>
+            <div class="window-content settings-content" style="display: flex; flex-direction: column; gap: 22px;">
+                <div class="settings-help-row">
+                    <button id="mobileHelpBtn" class="settings-help-btn" type="button" title="راهنمای استفاده در موبایل" aria-label="Mobile guide">
+                        <span>?</span>
+                    </button>
+                    <span class="settings-help-label" dir="rtl">راهنمای استفاده در موبایل</span>
                 </div>
-                <p style="color: var(--text-muted); font-size: 11px; margin-bottom: 20px;">
-                    Select your preferred visual interface skin.
-                </p>
 
-                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
-                    <button class="theme-btn" data-theme="gold" style="padding: 14px; background: rgba(212,175,55,0.1); border: 1px solid var(--border-gold); border-radius: 10px; color: #d4af37; font-family: var(--font-code); cursor: pointer; font-size: 10px;">
-                        Gold Classic
-                    </button>
-                    <button class="theme-btn" data-theme="light" style="padding: 14px; background: rgba(37,99,235,0.1); border: 1px solid rgba(37,99,235,0.3); border-radius: 10px; color: #2563eb; font-family: var(--font-code); cursor: pointer; font-size: 10px;">
-                        Light Minimal
-                    </button>
-                    <button class="theme-btn" data-theme="oled" style="padding: 14px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 10px; color: #ffffff; font-family: var(--font-code); cursor: pointer; font-size: 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);">
-                        Pure OLED Dark
-                    </button>
-                    <button class="theme-btn" data-theme="matrix" style="padding: 14px; background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.3); border-radius: 10px; color: #34d399; font-family: var(--font-code); cursor: pointer; font-size: 10px;">
-                        Matrix Green
-                    </button>
-                    <button class="theme-btn" data-theme="cyber" style="padding: 14px; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.3); border-radius: 10px; color: #38bdf8; font-family: var(--font-code); cursor: pointer; font-size: 10px;">
-                        Cyber Neon
-                    </button>
-                    <button class="theme-btn" data-theme="crimson" style="padding: 14px; background: rgba(244,63,94,0.1); border: 1px solid rgba(244,63,94,0.3); border-radius: 10px; color: #f43f5e; font-family: var(--font-code); cursor: pointer; font-size: 10px;">
-                        Sunset Crimson
-                    </button>
-                    <button class="theme-btn" data-theme="violet" style="padding: 14px; background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.3); border-radius: 10px; color: #a855f7; font-family: var(--font-code); cursor: pointer; font-size: 10px;">
-                        Space Violet
-                    </button>
-                    <button class="theme-btn" data-theme="pure-dark" style="padding: 14px; background: rgba(0,0,0,0.8); border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; color: #ffffff; font-family: var(--font-code); cursor: pointer; font-size: 10px;">
-                        Pure Minimal (No BG)
-                    </button>
-                    
-                    <button class="theme-btn" data-theme="win7" style="padding: 14px; background: rgba(0, 120, 215, 0.2); border: 1px solid #0078d7; border-radius: 10px; color: #60a5fa; font-family: var(--font-code); cursor: pointer; font-size: 10px;">
-                        Windows 7 Aero
-                    </button>
+                <div>
+                    <div class="section-heading">
+                        <span>01</span>
+                        <h3>System Themes</h3>
+                    </div>
+                    <p dir="rtl" style="color: var(--text-muted); font-size: 11px; margin-bottom: 14px; text-align: right;">
+                        تم ظاهری دلخواه خود را برای محیط کاری انتخاب کنید.
+                    </p>
+
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+                        <button class="theme-btn" data-theme="gold" type="button" style="padding: 13px; background: rgba(212,175,55,0.1); border: 1px solid var(--border-gold); border-radius: 10px; color: #d4af37; font-family: var(--font-code); cursor: pointer; font-size: 10px;">
+                            Gold Classic
+                        </button>
+                        <button class="theme-btn" data-theme="light" type="button" style="padding: 13px; background: rgba(37,99,235,0.1); border: 1px solid rgba(37,99,235,0.3); border-radius: 10px; color: #2563eb; font-family: var(--font-code); cursor: pointer; font-size: 10px;">
+                            Light Minimal
+                        </button>
+                        <button class="theme-btn" data-theme="oled" type="button" style="padding: 13px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 10px; color: #ffffff; font-family: var(--font-code); cursor: pointer; font-size: 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);">
+                            Pure OLED Dark
+                        </button>
+                        <button class="theme-btn" data-theme="matrix" type="button" style="padding: 13px; background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.3); border-radius: 10px; color: #34d399; font-family: var(--font-code); cursor: pointer; font-size: 10px;">
+                            Matrix Green
+                        </button>
+                        <button class="theme-btn" data-theme="cyber" type="button" style="padding: 13px; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.3); border-radius: 10px; color: #38bdf8; font-family: var(--font-code); cursor: pointer; font-size: 10px;">
+                            Cyber Neon
+                        </button>
+                        <button class="theme-btn" data-theme="crimson" type="button" style="padding: 13px; background: rgba(244,63,94,0.1); border: 1px solid rgba(244,63,94,0.3); border-radius: 10px; color: #f43f5e; font-family: var(--font-code); cursor: pointer; font-size: 10px;">
+                            Sunset Crimson
+                        </button>
+                        <button class="theme-btn" data-theme="violet" type="button" style="padding: 13px; background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.3); border-radius: 10px; color: #a855f7; font-family: var(--font-code); cursor: pointer; font-size: 10px;">
+                            Space Violet
+                        </button>
+                        <button class="theme-btn" data-theme="pure-dark" type="button" style="padding: 13px; background: rgba(0,0,0,0.8); border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; color: #ffffff; font-family: var(--font-code); cursor: pointer; font-size: 10px;">
+                            Pure Minimal (No BG)
+                        </button>
+                        <button class="theme-btn" data-theme="win7" type="button" style="padding: 13px; background: rgba(0, 120, 215, 0.2); border: 1px solid #0078d7; border-radius: 10px; color: #60a5fa; font-family: var(--font-code); cursor: pointer; font-size: 10px;">
+                            Windows 7 Aero
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="section-heading">
+                        <span>02</span>
+                        <h3>Workspace &amp; Window Controls</h3>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 12px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.03);">
+                            <div>
+                                <strong style="display: block; font-family: var(--font-code); font-size: 11px; color: var(--text);">Pulse Background FX</strong>
+                                <span dir="rtl" style="display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px;">روشن یا خاموش کردن انیمیشن پس‌زمینه</span>
+                            </div>
+                            <button id="toggleBgCanvasBtn" type="button" style="padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(52,211,153,0.4); background: rgba(52,211,153,0.14); color: #34d399; font-family: var(--font-code); font-size: 10px; cursor: pointer;">
+                                ON
+                            </button>
+                        </div>
+
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.03);">
+                            <div>
+                                <strong style="display: block; font-family: var(--font-code); font-size: 11px; color: var(--text);">Sort Open Windows</strong>
+                                <span dir="rtl" style="display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px;">چیدمان ردیفی پنجره‌های باز</span>
+                            </div>
+                            <button id="cascadeWindowsBtn" type="button" style="padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(34,211,238,0.4); background: rgba(34,211,238,0.14); color: var(--cyan); font-family: var(--font-code); font-size: 10px; cursor: pointer;">
+                                ARRANGE
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="section-heading">
+                        <span>03</span>
+                        <h3>System Utilities &amp; Telemetry</h3>
+                    </div>
+
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px;">
+                        <button id="reopenGuideBtn" type="button" style="padding: 9px 14px; border-radius: 9px; border: 1px solid rgba(34,211,238,0.35); background: rgba(34,211,238,0.1); color: var(--cyan); font-family: var(--font-code); font-size: 10px; cursor: pointer;">
+                            ⓘ Show Welcome Guide
+                        </button>
+
+                        <button id="toggleFullscreenBtn" type="button" style="padding: 9px 14px; border-radius: 9px; border: 1px solid var(--border-gold); background: rgba(212,175,55,0.12); color: var(--gold); font-family: var(--font-code); font-size: 10px; cursor: pointer;">
+                            ⛶ Toggle Fullscreen
+                        </button>
+
+                        <button id="resetSettingsBtn" type="button" style="padding: 9px 14px; border-radius: 9px; border: 1px solid rgba(251,113,133,0.35); background: rgba(251,113,133,0.1); color: #fb7185; font-family: var(--font-code); font-size: 10px; cursor: pointer;">
+                            ↺ Reset Defaults
+                        </button>
+                    </div>
+
+                    <div id="settingsTelemetryBar" style="margin-top: 14px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); background: rgba(0,0,0,0.22); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-family: var(--font-code); font-size: 10px; color: var(--text-muted);">
+                        <span>THEME: <strong id="telemetryTheme" style="color: var(--gold);">GOLD</strong></span>
+                        <span>VIEWPORT: <strong id="telemetryViewport" style="color: var(--cyan);">--</strong></span>
+                        <span>BUILD: <strong style="color: #34d399;">PULSE OS v3.3</strong></span>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="section-heading">
+                        <span>04</span>
+                        <h3>Mini Widgets</h3>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 12px;">
+                        <div style="padding: 13px 14px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); display: flex; flex-direction: column; gap: 8px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between;">
+                                <strong style="font-family: var(--font-code); font-size: 11px; color: var(--gold);">📝 Quick Scratchpad</strong>
+                                <button id="clearScratchpadBtn" type="button" style="padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); font-family: var(--font-code); font-size: 9px; cursor: pointer;">
+                                    Clear
+                                </button>
+                            </div>
+                            <textarea id="quickScratchpad" rows="3" dir="rtl" placeholder="یادداشت سریع یا ایده جدید..." style="width: 100%; resize: vertical; min-height: 64px; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); background: rgba(0,0,0,0.25); color: var(--text); font-family: var(--font-main); font-size: 11px; line-height: 1.6; outline: none;"></textarea>
+                        </div>
+
+                        <div style="padding: 13px 14px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between;">
+                                <strong style="font-family: var(--font-code); font-size: 11px; color: var(--cyan);">⏱ Focus Timer</strong>
+                                <span id="focusTimerStatus" style="font-family: var(--font-code); font-size: 9px; color: var(--text-muted);">READY (25m)</span>
+                            </div>
+
+                            <div id="focusTimerDisplay" style="text-align: center; font-family: var(--font-code); font-size: 24px; font-weight: 700; color: var(--text); letter-spacing: 0.08em; padding: 4px 0;">
+                                25:00
+                            </div>
+
+                            <div style="display: flex; gap: 8px;">
+                                <button id="focusStartPauseBtn" type="button" style="flex: 1; padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(52,211,153,0.4); background: rgba(52,211,153,0.14); color: #34d399; font-family: var(--font-code); font-size: 10px; cursor: pointer;">
+                                    Start
+                                </button>
+                                <button id="focusResetBtn" type="button" style="padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.05); color: var(--text-soft); font-family: var(--font-code); font-size: 10px; cursor: pointer;">
+                                    Reset
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- 5B. RECYCLE BIN WINDOW -->
+        <section class="app-window" id="window-recycle-bin" data-window="recycle-bin">
+            <div class="window-titlebar">
+                <div class="window-title">
+                    <span class="window-icon">🗑️</span>
+                    <span>Recycle Bin</span>
+                </div>
+                <div class="window-controls">
+                    <button class="window-btn minimize" type="button" aria-label="Minimize">−</button>
+                    <button class="window-btn maximize" type="button" aria-label="Maximize">□</button>
+                    <button class="window-btn close" type="button" aria-label="Close">×</button>
+                </div>
+            </div>
+
+            <div class="window-content" style="display: flex; flex-direction: column; gap: 14px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--border);">
+                    <div>
+                        <strong style="font-family: var(--font-code); font-size: 12px; color: var(--gold);">RECYCLE BIN VAULT</strong>
+                        <p dir="rtl" style="margin: 3px 0 0 0; font-size: 11px; color: var(--text-muted);">
+                            آیتم‌ها را انتخاب کنید و Restore یا Empty All بزنید.
+                        </p>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 7px;">
+                        <button type="button" id="recycleRestoreSelectedBtn" style="padding: 6px 11px; border-radius: 8px; border: 1px solid rgba(52,211,153,0.45); background: rgba(52,211,153,0.14); color: #34d399; font-family: var(--font-code); font-size: 10px; cursor: pointer;">
+                            ♻ Restore Selected
+                        </button>
+                        <button type="button" id="recycleRestoreAllBtn" style="padding: 6px 11px; border-radius: 8px; border: 1px solid rgba(34,211,238,0.45); background: rgba(34,211,238,0.14); color: var(--cyan); font-family: var(--font-code); font-size: 10px; cursor: pointer;">
+                            ↺ Restore All
+                        </button>
+                        <button type="button" id="recycleEmptyAllBtn" style="padding: 6px 11px; border-radius: 8px; border: 1px solid rgba(251,113,133,0.45); background: rgba(251,113,133,0.14); color: #fb7185; font-family: var(--font-code); font-size: 10px; cursor: pointer;">
+                            🔥 Empty All
+                        </button>
+                    </div>
+                </div>
+
+                <div id="recycleBinStatusBanner" style="font-family: var(--font-code); font-size: 10px; color: var(--text-muted); min-height: 16px;"></div>
+                <div id="recycleBinItemsGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px;"></div>
+            </div>
+        </section>
+
+
+        <!-- 5C. USER FOLDER VIEWER WINDOW (ICON VIEW + SELECTION MARQUEE) -->
+        <section class="app-window" id="window-folder-viewer" data-window="folder-viewer">
+            <div class="window-titlebar">
+                <div class="window-title">
+                    <span class="window-icon">📂</span>
+                    <span id="folderViewerTitle">Folder Explorer</span>
+                </div>
+                <div class="window-controls">
+                    <button class="window-btn minimize" type="button" aria-label="Minimize">−</button>
+                    <button class="window-btn maximize" type="button" aria-label="Maximize">□</button>
+                    <button class="window-btn close" type="button" aria-label="Close">×</button>
+                </div>
+            </div>
+            <div class="window-content explorer-content" id="folderViewerBody"></div>
+        </section>
+
+
+        <!-- 5D. SEAMLESS UNIFIED NOTE EDITOR WINDOW -->
+        <section class="app-window" id="window-note-editor" data-window="note-editor">
+            <div class="window-titlebar">
+                <div class="window-title">
+                    <span class="window-icon">📝</span>
+                    <span id="noteEditorWindowTitle">Note Sheet</span>
+                </div>
+                <div class="window-controls">
+                    <button class="window-btn minimize" type="button" aria-label="Minimize">−</button>
+                    <button class="window-btn maximize" type="button" aria-label="Maximize">□</button>
+                    <button class="window-btn close" type="button" aria-label="Close">×</button>
+                </div>
+            </div>
+            <div class="window-content" style="display: flex; flex-direction: column; gap: 10px;">
+                <div class="pulse-note-sheet">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                        <span id="noteAutoSaveBadge" style="font-family: var(--font-code); font-size: 10px; color: #34d399;">● AUTO-SAVED</span>
+                        <span id="noteMetricsBadge" style="font-family: var(--font-code); font-size: 10px; color: var(--text-muted);">0 chars • 0 words</span>
+                    </div>
+
+                    <input type="text" id="noteNameInput" maxlength="28" placeholder="Untitled Note..." class="pulse-note-title-input" />
+
+                    <textarea id="noteContentInput" dir="auto" placeholder="" class="pulse-note-body-area"></textarea>
                 </div>
             </div>
         </section>
@@ -392,17 +1037,27 @@
                     <span>Retro Snake Game</span>
                 </div>
                 <div class="window-controls">
-                    <button class="window-btn minimize" type="button">−</button>
-                    <button class="window-btn maximize" type="button">□</button>
-                    <button class="window-btn close" type="button">×</button>
+                    <button class="window-btn minimize" type="button" aria-label="Minimize">−</button>
+                    <button class="window-btn maximize" type="button" aria-label="Maximize">□</button>
+                    <button class="window-btn close" type="button" aria-label="Close">×</button>
                 </div>
             </div>
-            <div class="window-content" style="display: flex; flex-direction: column; align-items: center; justify-content: center; background: #020408;">
+            <div class="window-content" style="display: flex; flex-direction: column; align-items: center; justify-content: center; background: #020408; padding: 14px;">
                 <div style="font-family: var(--font-code); font-size: 12px; color: var(--gold); margin-bottom: 10px;">
-                    Score: <span id="snakeScore">0</span> | Use Arrow Keys
+                    Score: <span id="snakeScore">0</span> | Swipe or Keys
                 </div>
-                <canvas id="snakeCanvas" width="300" height="300" style="border: 1px solid var(--border-gold); border-radius: 8px; background: #05080c;"></canvas>
-                <button id="snakeStartBtn" style="margin-top: 12px; padding: 8px 16px; background: rgba(212,175,55,0.15); border: 1px solid var(--border-gold); color: var(--gold); border-radius: 6px; cursor: pointer; font-family: var(--font-code); font-size: 10px;">
+                <canvas id="snakeCanvas" width="300" height="300" style="border: 1px solid var(--border-gold); border-radius: 8px; background: #05080c; touch-action: none;"></canvas>
+
+                <div class="snake-mobile-pad" style="display: grid; grid-template-columns: repeat(3, 44px); gap: 6px; margin-top: 12px; user-select: none;">
+                    <span></span>
+                    <button type="button" class="snake-dir-btn" data-dir="up" aria-label="Move Up" style="height: 40px; border-radius: 8px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text); font-size: 14px;">▲</button>
+                    <span></span>
+                    <button type="button" class="snake-dir-btn" data-dir="left" aria-label="Move Left" style="height: 40px; border-radius: 8px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text); font-size: 14px;">◀</button>
+                    <button type="button" class="snake-dir-btn" data-dir="down" aria-label="Move Down" style="height: 40px; border-radius: 8px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text); font-size: 14px;">▼</button>
+                    <button type="button" class="snake-dir-btn" data-dir="right" aria-label="Move Right" style="height: 40px; border-radius: 8px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text); font-size: 14px;">▶</button>
+                </div>
+
+                <button id="snakeStartBtn" type="button" style="margin-top: 12px; padding: 8px 16px; background: rgba(212,175,55,0.15); border: 1px solid var(--border-gold); color: var(--gold); border-radius: 6px; cursor: pointer; font-family: var(--font-code); font-size: 10px;">
                     Start / Restart
                 </button>
             </div>
@@ -417,27 +1072,27 @@
                     <span>Tic-Tac-Toe</span>
                 </div>
                 <div class="window-controls">
-                    <button class="window-btn minimize" type="button">−</button>
-                    <button class="window-btn maximize" type="button">□</button>
-                    <button class="window-btn close" type="button">×</button>
+                    <button class="window-btn minimize" type="button" aria-label="Minimize">−</button>
+                    <button class="window-btn maximize" type="button" aria-label="Maximize">□</button>
+                    <button class="window-btn close" type="button" aria-label="Close">×</button>
                 </div>
             </div>
             <div class="window-content" style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
                 <div id="tttStatus" style="font-family: var(--font-code); font-size: 12px; color: var(--text-soft); margin-bottom: 15px;">
-                    Player X Turn
+                    Your Turn (X)
                 </div>
                 <div id="tttBoard" style="display: grid; grid-template-columns: repeat(3, 75px); gap: 8px;">
-                    <button class="ttt-cell" data-index="0" style="width: 75px; height: 75px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; font-size: 26px; color: var(--text); cursor: pointer; font-family: var(--font-code);"></button>
-                    <button class="ttt-cell" data-index="1" style="width: 75px; height: 75px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; font-size: 26px; color: var(--text); cursor: pointer; font-family: var(--font-code);"></button>
-                    <button class="ttt-cell" data-index="2" style="width: 75px; height: 75px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; font-size: 26px; color: var(--text); cursor: pointer; font-family: var(--font-code);"></button>
-                    <button class="ttt-cell" data-index="3" style="width: 75px; height: 75px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; font-size: 26px; color: var(--text); cursor: pointer; font-family: var(--font-code);"></button>
-                    <button class="ttt-cell" data-index="4" style="width: 75px; height: 75px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; font-size: 26px; color: var(--text); cursor: pointer; font-family: var(--font-code);"></button>
-                    <button class="ttt-cell" data-index="5" style="width: 75px; height: 75px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; font-size: 26px; color: var(--text); cursor: pointer; font-family: var(--font-code);"></button>
-                    <button class="ttt-cell" data-index="6" style="width: 75px; height: 75px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; font-size: 26px; color: var(--text); cursor: pointer; font-family: var(--font-code);"></button>
-                    <button class="ttt-cell" data-index="7" style="width: 75px; height: 75px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; font-size: 26px; color: var(--text); cursor: pointer; font-family: var(--font-code);"></button>
-                    <button class="ttt-cell" data-index="8" style="width: 75px; height: 75px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; font-size: 26px; color: var(--text); cursor: pointer; font-family: var(--font-code);"></button>
+                    <button class="ttt-cell" data-index="0" type="button" style="width: 75px; height: 75px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; font-size: 26px; color: var(--text); cursor: pointer; font-family: var(--font-code);"></button>
+                    <button class="ttt-cell" data-index="1" type="button" style="width: 75px; height: 75px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; font-size: 26px; color: var(--text); cursor: pointer; font-family: var(--font-code);"></button>
+                    <button class="ttt-cell" data-index="2" type="button" style="width: 75px; height: 75px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; font-size: 26px; color: var(--text); cursor: pointer; font-family: var(--font-code);"></button>
+                    <button class="ttt-cell" data-index="3" type="button" style="width: 75px; height: 75px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; font-size: 26px; color: var(--text); cursor: pointer; font-family: var(--font-code);"></button>
+                    <button class="ttt-cell" data-index="4" type="button" style="width: 75px; height: 75px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; font-size: 26px; color: var(--text); cursor: pointer; font-family: var(--font-code);"></button>
+                    <button class="ttt-cell" data-index="5" type="button" style="width: 75px; height: 75px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; font-size: 26px; color: var(--text); cursor: pointer; font-family: var(--font-code);"></button>
+                    <button class="ttt-cell" data-index="6" type="button" style="width: 75px; height: 75px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; font-size: 26px; color: var(--text); cursor: pointer; font-family: var(--font-code);"></button>
+                    <button class="ttt-cell" data-index="7" type="button" style="width: 75px; height: 75px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; font-size: 26px; color: var(--text); cursor: pointer; font-family: var(--font-code);"></button>
+                    <button class="ttt-cell" data-index="8" type="button" style="width: 75px; height: 75px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; font-size: 26px; color: var(--text); cursor: pointer; font-family: var(--font-code);"></button>
                 </div>
-                <button id="tttReset" style="margin-top: 15px; padding: 8px 16px; background: rgba(212,175,55,0.15); border: 1px solid var(--border-gold); color: var(--gold); border-radius: 6px; cursor: pointer; font-family: var(--font-code); font-size: 10px;">
+                <button id="tttReset" type="button" style="margin-top: 15px; padding: 8px 16px; background: rgba(212,175,55,0.15); border: 1px solid var(--border-gold); color: var(--gold); border-radius: 6px; cursor: pointer; font-family: var(--font-code); font-size: 10px;">
                     Reset Game
                 </button>
             </div>
@@ -452,23 +1107,39 @@
                     <span>Cyber Passcode Hack</span>
                 </div>
                 <div class="window-controls">
-                    <button class="window-btn minimize" type="button">−</button>
-                    <button class="window-btn maximize" type="button">□</button>
-                    <button class="window-btn close" type="button">×</button>
+                    <button class="window-btn minimize" type="button" aria-label="Minimize">−</button>
+                    <button class="window-btn maximize" type="button" aria-label="Maximize">□</button>
+                    <button class="window-btn close" type="button" aria-label="Close">×</button>
                 </div>
             </div>
-            <div class="window-content" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
-                <p style="font-family: var(--font-code); font-size: 11px; color: var(--text-soft); margin-bottom: 15px;">
-                    Guess the 2-digit system passcode (1 - 50):
-                </p>
-                <div id="guessMessage" style="font-family: var(--font-code); font-size: 13px; color: var(--gold); margin-bottom: 12px; min-height: 20px;">
-                    System locked. Enter passcode.
-                </div>
-                <div style="display: flex; gap: 8px;">
-                    <input type="number" id="guessInput" min="1" max="50" placeholder="1-50" style="padding: 10px; width: 100px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 8px; color: var(--text); text-align: center; font-family: var(--font-code);">
-                    <button id="guessBtn" style="padding: 10px 16px; background: var(--gold); color: #000; border-radius: 8px; font-weight: bold; cursor: pointer; font-family: var(--font-code); font-size: 10px;">
-                        HACK
-                    </button>
+
+            <div class="window-content cyber-guess-content" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 18px; background: radial-gradient(circle at 50% 25%, rgba(192, 132, 252, 0.12), rgba(5, 8, 12, 0.92) 70%);">
+                <div id="cyberGuessCard" style="width: 100%; max-width: 340px; padding: 20px; border-radius: 16px; border: 1px solid rgba(192, 132, 252, 0.28); background: rgba(12, 17, 26, 0.85); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px rgba(255, 255, 255, 0.05); text-align: center; transition: transform 220ms ease, border-color 260ms ease, box-shadow 260ms ease;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-family: var(--font-code); font-size: 10px;">
+                        <span style="padding: 3px 9px; border-radius: 999px; background: rgba(192, 132, 252, 0.14); border: 1px solid rgba(192, 132, 252, 0.35); color: #d8b4fe; letter-spacing: 0.08em;">
+                            BRUTE-FORCE LAB
+                        </span>
+                        <span id="guessAttemptsBadge" style="color: var(--cyan); font-weight: 600;">ATTEMPTS: 5 / 5</span>
+                    </div>
+
+                    <div id="guessMessage" style="font-family: var(--font-code); font-size: 12px; color: var(--gold-light); margin-bottom: 12px; min-height: 22px; line-height: 1.5; transition: color 200ms ease;">
+                        SYSTEM LOCKED • RANGE [01 - 50]
+                    </div>
+
+                    <div style="width: 100%; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); overflow: hidden; margin-bottom: 14px; border: 1px solid rgba(255, 255, 255, 0.04);">
+                        <div id="guessProximityBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #38bdf8, #c084fc, #34d399); transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);"></div>
+                    </div>
+
+                    <div style="display: flex; gap: 8px; justify-content: center; margin-bottom: 14px;">
+                        <input type="number" id="guessInput" min="1" max="50" placeholder="00" style="padding: 11px; width: 104px; background: rgba(2, 5, 10, 0.85); border: 1px solid rgba(192, 132, 252, 0.35); border-radius: 10px; color: #ffffff; text-align: center; font-family: var(--font-code); font-size: 15px; font-weight: 700; outline: none; transition: border-color 180ms ease, box-shadow 180ms ease;">
+                        <button id="guessBtn" type="button" style="padding: 11px 18px; background: linear-gradient(135deg, #c084fc, #818cf8); color: #05080c; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: var(--font-code); font-size: 11px; letter-spacing: 0.06em; box-shadow: 0 8px 20px rgba(168, 85, 247, 0.28); transition: transform 150ms ease, filter 150ms ease;">
+                            HACK
+                        </button>
+                    </div>
+
+                    <div id="guessHistory" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 24px; font-family: var(--font-code); font-size: 10px;">
+                        <span style="color: var(--text-muted);">No probes sent yet</span>
+                    </div>
                 </div>
             </div>
         </section>
@@ -476,14 +1147,37 @@
     </main>
 
 
+    <!-- Custom OS Input Modal (Replaces Browser Prompt/Alert) -->
+    <div id="pulseOsModal" class="pulse-modal-backdrop" aria-hidden="true">
+        <div class="pulse-modal-card" dir="rtl">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <strong id="pulseModalTitle" style="font-family: var(--font-main); font-size: 14px; color: var(--gold-light);">نام‌گذاری آیتم</strong>
+                <span id="pulseModalCounter" style="font-family: var(--font-code); font-size: 10px; color: var(--cyan);">0 / 28</span>
+            </div>
+            <p id="pulseModalDesc" style="margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.6;">
+                حروف، اعداد، فاصله، خط‌تیره (-) و آندرلاین (_) مجاز هستند.
+            </p>
+            <input type="text" id="pulseModalInput" maxlength="28" autocomplete="off" style="width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: rgba(0, 0, 0, 0.45); color: var(--text); font-family: var(--font-main); font-size: 12px; outline: none;" />
+            <div id="pulseModalError" style="font-size: 11px; color: #fb7185; min-height: 16px;"></div>
+            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px;">
+                <button type="button" id="pulseModalCancelBtn" style="padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--text-soft); font-family: var(--font-main); font-size: 11px; cursor: pointer;">
+                    انصراف
+                </button>
+                <button type="button" id="pulseModalConfirmBtn" style="padding: 8px 16px; border-radius: 9px; border: 1px solid rgba(52,211,153,0.45); background: rgba(52,211,153,0.16); color: #34d399; font-family: var(--font-main); font-size: 11px; font-weight: 700; cursor: pointer;">
+                    تایید
+                </button>
+            </div>
+        </div>
+    </div>
+
+
 <!-- =====================================================
          TASKBAR
     ====================================================== -->
     <nav class="taskbar">
         <div class="taskbar-left">
-            <div class="pulse-start-wrapper" style="position: relative;">
-                <button id="startMenuBtn" class="pulse-logo" type="button" title="Start Menu" style="cursor: pointer; display: grid; place-items: center; width: 40px; height: 40px;">
-                    <!-- آیکون ۴ مربعی سبک ویندوز ۱۱ -->
+            <div class="pulse-start-wrapper">
+                <button id="startMenuBtn" class="pulse-logo" type="button" title="Start" aria-haspopup="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <rect x="3" y="3" width="8.5" height="8.5" rx="1.5" fill="var(--cyan)" />
                         <rect x="12.5" y="3" width="8.5" height="8.5" rx="1.5" fill="var(--cyan)" />
@@ -492,77 +1186,44 @@
                     </svg>
                 </button>
 
-                <!-- منوی پاور کلیکی -->
-                <div id="startPowerMenu" class="start-power-menu hidden">
-                    <div class="start-menu-header">PULSE OS POWER</div>
-                    
-                    <button id="restartSysBtn" type="button" class="power-item">
-                        <span>🔄</span>
-                        <span>Restart System</span>
-                    </button>
-                    
-                    <button id="shutdownSysBtn" type="button" class="power-item danger">
-                        <span>⏻</span>
-                        <span>Shut Down</span>
-                    </button>
+                <!-- START MENU (Windows 11 style: search, pinned, recommended, power) -->
+                <div id="startMenu" class="start-menu hidden" role="dialog" aria-label="Start menu">
+                    <div class="start-search">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input id="startSearchInput" type="text" placeholder="Search for apps, folders and notes" autocomplete="off" spellcheck="false" aria-label="Search">
+                    </div>
+
+                    <div class="start-body" id="startMenuBody"></div>
+
+                    <div class="start-footer">
+                        <div class="start-user">
+                            <span class="start-user-avatar">P</span>
+                            <span>Parham</span>
+                        </div>
+
+                        <div class="start-power-wrap">
+                            <button id="startPowerBtn" class="start-power-btn" type="button" title="Power" aria-label="Power">⏻</button>
+                            <div id="startPowerMenu" class="start-power-menu hidden">
+                                <button id="restartSysBtn" type="button" class="power-item">
+                                    <span>🔄</span>
+                                    <span>Restart</span>
+                                </button>
+                                <button id="shutdownSysBtn" type="button" class="power-item danger">
+                                    <span>⏻</span>
+                                    <span>Shut down</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <div class="taskbar-apps">
-            <!-- This PC -->
-            <button class="taskbar-app" data-app="about" type="button" title="This PC">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-                    <line x1="8" y1="21" x2="16" y2="21"></line>
-                    <line x1="12" y1="17" x2="12" y2="21"></line>
-                </svg>
-            </button>
-            <!-- Projects -->
-            <button class="taskbar-app" data-app="projects" type="button" title="Projects">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-                </svg>
-            </button>
-            <!-- Terminal -->
-            <button class="taskbar-app" data-app="terminal" type="button" title="Terminal">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="4 17 10 11 4 5"></polyline>
-                    <line x1="12" y1="19" x2="20" y2="19"></line>
-                </svg>
-            </button>
-            <!-- Contact -->
-            <button class="taskbar-app" data-app="contact" type="button" title="Contact">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                    <polyline points="22,6 12,13 2,6"></polyline>
-                </svg>
-            </button>
-            <!-- Settings -->
-            <button class="taskbar-app" data-app="settings" type="button" title="Settings">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                </svg>
-            </button>
-            <!-- Snake (بازگردانده شده به ایموجی استثنایی مار) -->
-            <button class="taskbar-app" data-app="game-snake" type="button" title="Snake Game">🐍</button>
-            <!-- Tic-Tac-Toe -->
-            <button class="taskbar-app" data-app="game-tictactoe" type="button" title="Tic-Tac-Toe">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-            </button>
-            <!-- Cyber Guess -->
-            <button class="taskbar-app" data-app="game-guess" type="button" title="Cyber Guess">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <circle cx="12" cy="12" r="6"></circle>
-                    <circle cx="12" cy="12" r="2"></circle>
-                </svg>
-            </button>
-        </div>
+        <!-- Pinned + running apps are drawn here by OS.js (renderTaskbar) -->
+        <div class="taskbar-apps" id="taskbarApps"></div>
 
         <div class="taskbar-right">
             <div class="connection-status">
@@ -575,19 +1236,39 @@
 
 
     <!-- First-Time User Guide -->
-    <div id="pulseGuide" class="pulse-guide" aria-hidden="true">
+    <div id="pulseGuide" class="pulse-guide" aria-hidden="true" dir="rtl" style="text-align: right;">
         <div class="pulse-guide__card">
-            <button id="pulseGuideClose" class="pulse-guide__close" type="button" aria-label="Close guide">×</button>
+            <button id="pulseGuideClose" class="pulse-guide__close" type="button" aria-label="Close guide" style="right: auto; left: 12px;">×</button>
             <div class="pulse-guide__icon">⌁</div>
-            <h2>Welcome to Pulse</h2>
-            <p>Pulse is an interactive desktop portfolio.</p>
+            <h2>به پالس خوش آمدید</h2>
+            <p>پالس یک محیط دسکتاپ تعاملی برای نمایش نمونه‌کارها و پروژه‌های پرهام طیبی است.</p>
             <ul>
-                <li><strong>Double-click</strong> desktop icons to open apps.</li>
-                <li>Drag windows using their title bars.</li>
-                <li>Open <strong>Projects</strong> to see my work.</li>
-                <li>Open <strong>Settings</strong> to customize themes.</li>
+                <li>برای باز کردن برنامه‌ها در دسکتاپ <strong>دابل‌کلیک</strong> و در موبایل <strong>تک‌لمس</strong> کنید.</li>
+                <li>راست‌کلیک روی دسکتاپ، فولدرها، نوت‌ها و This PC امکانات اختصاصی ویندوزی دارد.</li>
+                <li>آیتم‌های حذف‌شده به <strong>Recycle Bin</strong> منتقل می‌شوند و قابل بازگردانی هستند.</li>
+                <li>با راست‌کلیک روی آیکون برنامه‌ها می‌توانید آن‌ها را به <strong>تسک‌بار پین</strong> یا از آن جدا کنید. دکمه ویندوز هم جستجوی برنامه‌ها را دارد.</li>
             </ul>
-            <button id="pulseGuideGotIt" class="pulse-guide__button" type="button">Got it</button>
+            <button id="pulseGuideGotIt" class="pulse-guide__button" type="button">متوجه شدم</button>
+        </div>
+    </div>
+
+    <!-- Mobile Guide (opened from the "?" button in Settings) -->
+    <div id="pulseMobileGuide" class="pulse-guide" aria-hidden="true" dir="rtl" style="text-align: right;">
+        <div class="pulse-guide__card">
+            <button id="pulseMobileGuideClose" class="pulse-guide__close" type="button" aria-label="Close guide" style="right: auto; left: 12px;">×</button>
+            <div class="pulse-guide__icon">📱</div>
+            <h2>راهنمای استفاده در موبایل</h2>
+            <p>همه امکانات دسکتاپ روی موبایل هم هست، فقط با لمس:</p>
+            <ul>
+                <li><strong>تک‌لمس</strong> روی آیکون‌ها، فولدرها و نوت‌ها آن‌ها را باز می‌کند.</li>
+                <li>به‌جای راست‌کلیک، <strong>انگشت را روی آیتم نگه دارید</strong> تا منو باز شود: تغییر نام، حذف، پین به تسک‌بار و انتقال به دسکتاپ.</li>
+                <li>نگه داشتن انگشت روی <strong>فضای خالی دسکتاپ</strong> منوی ساخت فولدر و نوت را باز می‌کند.</li>
+                <li>برای قرار دادن آیتم در فولدر، فولدر را باز کنید و از <strong>Add existing item</strong> استفاده کنید (کشیدن و رها کردن فقط روی کامپیوتر است).</li>
+                <li>دکمه <strong>ویندوز</strong> پایین صفحه، جستجوی برنامه‌ها، فولدرها و نوت‌ها و خاموش یا ری‌استارت را دارد.</li>
+                <li>نوار تسک‌بار را می‌توانید <strong>به چپ و راست بکشید</strong>؛ برنامه‌های بازِ پین‌نشده فقط تا زمان بسته شدن آنجا می‌مانند.</li>
+                <li>حذف‌شده‌ها در <strong>Recycle Bin</strong> می‌مانند و قابل بازگردانی هستند.</li>
+            </ul>
+            <button id="pulseMobileGuideGotIt" class="pulse-guide__button" type="button">متوجه شدم</button>
         </div>
     </div>
 
@@ -595,11 +1276,11 @@
 
 
     <!-- JavaScript -->
-    <script src="PulseBG.js"></script>
-    <script src="OS.js"></script>
-    <script src="terminalcommands.js"></script>
-    <script src="Main.js"></script>
-    <script src="intro.js" defer></script>
+    <script src="PulseBG.js?v=3"></script>
+    <script src="OS.js?v=3"></script>
+    <script src="TerminalCommands.js?v=3"></script>
+    <script src="Main.js?v=3"></script>
+    <script src="intro.js?v=3" defer></script>
 
 </body>
 </html>
