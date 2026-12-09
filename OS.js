@@ -4,7 +4,6 @@
 ========================================================= */
 
 const isMobileViewport = () => window.innerWidth <= 767 || window.matchMedia("(pointer: coarse)").matches;
-const canDragDesktopIcons = () => !isMobileViewport() && window.innerWidth > 767;
 
 /* =========================================================
    STORAGE KEYS & DEFAULT ORDERS
@@ -12,7 +11,8 @@ const canDragDesktopIcons = () => !isMobileViewport() && window.innerWidth > 767
 
 const VFS_STORAGE_KEY = "pulse-os-vfs-v1";
 const ICON_POS_KEY = "pulse-desktop-icon-positions";
-const TASKBAR_PINS_KEY = "pulse-taskbar-pins";
+/* v2: everybody starts again from the new, shorter default list */
+const TASKBAR_PINS_KEY = "pulse-taskbar-pins-v2";
 /* Minimum free space (px) between two desktop icons, while dragging and when dropping */
 const ICON_SAFE_GAP = 4;
 
@@ -34,14 +34,8 @@ const DEFAULT_DESKTOP_ORDER = [
 
 const DEFAULT_TASKBAR_PINS = [
     "about",
-    "projects",
-    "terminal",
-    "contact",
     "settings",
-    "recycle-bin",
-    "game-snake",
-    "game-tictactoe",
-    "game-guess"
+    "projects"
 ];
 
 /* =========================================================
@@ -55,8 +49,21 @@ function lineIcon(paths, color) {
 
 const GEAR_ICON_PATH = "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z";
 
+/*
+   App levels (internal rules only, never shown to the user)
+   1 CORE      : cannot be put inside a folder, cannot be deleted
+   2 GAME      : can be put inside a folder, cannot be deleted
+   3 USER ITEM : user folders and notes - can be put inside a folder and deleted
+*/
+const APP_LEVEL = {
+    CORE: 1,
+    GAME: 2,
+    USER_ITEM: 3
+};
+
 const APP_REGISTRY = {
     "about": {
+        level: APP_LEVEL.CORE,
         label: "This PC",
         group: "app",
         keywords: ["computer", "my computer", "explorer", "files", "pc"],
@@ -66,48 +73,56 @@ const APP_REGISTRY = {
         )
     },
     "recycle-bin": {
+        level: APP_LEVEL.CORE,
         label: "Recycle Bin",
         group: "app",
         keywords: ["trash", "bin", "deleted", "restore"],
         icon: "🗑️"
     },
     "settings": {
+        level: APP_LEVEL.CORE,
         label: "Settings",
         group: "app",
         keywords: ["control center", "control", "theme", "options", "preferences"],
         icon: lineIcon(`<circle cx="12" cy="12" r="3"></circle><path d="${GEAR_ICON_PATH}"></path>`, "#3b82f6")
     },
     "projects": {
+        level: APP_LEVEL.CORE,
         label: "Projects",
         group: "app",
         keywords: ["portfolio", "work", "vira", "samples"],
         icon: lineIcon('<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>', "var(--gold)")
     },
     "contact": {
+        level: APP_LEVEL.CORE,
         label: "Contact",
         group: "app",
         keywords: ["email", "mail", "telegram", "github", "karlancer", "hire"],
         icon: lineIcon('<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline>', "#10b981")
     },
     "terminal": {
+        level: APP_LEVEL.CORE,
         label: "Terminal",
         group: "app",
         keywords: ["dev terminal", "cmd", "console", "shell", "powershell", "command"],
         icon: lineIcon('<polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line>', "var(--cyan)")
     },
     "game-snake": {
+        level: APP_LEVEL.GAME,
         label: "Snake",
         group: "game",
         keywords: ["retro snake", "game", "play"],
         icon: "🐍"
     },
     "game-tictactoe": {
+        level: APP_LEVEL.GAME,
         label: "Tic-Tac-Toe",
         group: "game",
         keywords: ["xo", "game", "play"],
         icon: lineIcon('<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>', "var(--gold)")
     },
     "game-guess": {
+        level: APP_LEVEL.GAME,
         label: "Cyber Guess",
         group: "game",
         keywords: ["passcode", "hack", "number", "game", "play"],
@@ -142,6 +157,23 @@ const SYSTEM_APPS_LIST = DEFAULT_DESKTOP_ORDER.map(id => ({ id, ...APP_REGISTRY[
 
 function getAppLabel(appId) {
     return APP_REGISTRY[appId]?.label || appId;
+}
+
+/* Apps that are not desktop icons (folder viewer, note editor...) have no level */
+function getAppLevel(appId) {
+    return APP_REGISTRY[appId]?.level || 0;
+}
+
+/* Can this folder / note / app be placed inside a folder? */
+function canBeInFolder(kind, id) {
+    if (kind === "app") return getAppLevel(id) >= APP_LEVEL.GAME;
+    return kind === "folder" || kind === "note";
+}
+
+/* Can this folder / note / app be deleted to the Recycle Bin? */
+function canBeDeleted(kind, id) {
+    if (kind === "app") return getAppLevel(id) >= APP_LEVEL.USER_ITEM;
+    return kind === "folder" || kind === "note";
 }
 
 function isAppPinnable(appId) {
@@ -180,9 +212,10 @@ function pluralItems(count) {
    Data model:
    - vfsState.folders : flat list of every folder (nested ones too)
    - vfsState.notes   : flat list of every note
-   - folder.children  : [{ kind: "folder" | "note", id }]  (references only)
+   - folder.children  : [{ kind: "folder" | "note" | "app", id }]  (references only)
    - item.pinned === false means "not on the desktop" (it lives inside a folder)
-   - Only folders and notes can be placed inside folders. Apps never can.
+   - Games ("app" children) are hidden from the desktop while they are inside a folder.
+   - Level 1 apps can never be placed inside a folder (see APP_LEVEL).
 ========================================================= */
 
 let vfsState = {
@@ -192,6 +225,7 @@ let vfsState = {
 };
 
 let savedIconPositions = {};
+let iconPositionsMode = null; // "pc" or "mobile" - which saved layout is loaded
 let activeNoteId = null;
 let activeFolderId = null;
 let selectedTrashIds = new Set();
@@ -201,7 +235,7 @@ let suppressNextContextMenu = false;
 /*
    Cleans up whatever is in localStorage:
    - old data stored sub-folders inside the parent (embeddedFolder) -> flatten them
-   - old data allowed apps inside folders -> drop them
+   - apps inside folders are kept only if their level allows it
    - removes broken references and double parents
 */
 function normalizeVfsState(parsed) {
@@ -237,10 +271,12 @@ function normalizeVfsState(parsed) {
     folders.forEach(folder => {
         folder.children = folder.children
             .filter(child => {
-                if (!child || (child.kind !== "folder" && child.kind !== "note")) return false;
+                if (!child || !canBeInFolder(child.kind, child.id)) return false;
                 if (child.kind === "folder" && child.id === folder.id) return false;
 
-                const exists = child.kind === "folder" ? seenFolderIds.has(child.id) : noteIds.has(child.id);
+                let exists = true;
+                if (child.kind === "folder") exists = seenFolderIds.has(child.id);
+                if (child.kind === "note") exists = noteIds.has(child.id);
                 const claimKey = `${child.kind}:${child.id}`;
                 if (!exists || claimed.has(claimKey)) return false;
 
@@ -290,28 +326,46 @@ function sanitizeEntityName(rawName, maxLen = 28) {
 
 loadVfsState();
 
-try {
-    const rawPos = localStorage.getItem(ICON_POS_KEY);
-    if (rawPos) {
-        savedIconPositions = JSON.parse(rawPos) || {};
+/* Phone and PC have different grids, so each one remembers its own icon positions */
+function getCurrentIconMode() {
+    return isMobileViewport() ? "mobile" : "pc";
+}
+
+function getIconPositionsStorageKey(mode) {
+    return mode === "mobile" ? `${ICON_POS_KEY}-mobile` : ICON_POS_KEY;
+}
+
+function loadSavedIconPositions() {
+    iconPositionsMode = getCurrentIconMode();
+
+    try {
+        const rawPos = localStorage.getItem(getIconPositionsStorageKey(iconPositionsMode));
+        savedIconPositions = rawPos ? JSON.parse(rawPos) || {} : {};
+    } catch (err) {
+        savedIconPositions = {};
     }
-} catch (err) {
-    savedIconPositions = {};
 }
 
 function saveIconPositions() {
     try {
-        localStorage.setItem(ICON_POS_KEY, JSON.stringify(savedIconPositions));
+        localStorage.setItem(getIconPositionsStorageKey(iconPositionsMode), JSON.stringify(savedIconPositions));
     } catch (err) {
         /* Ignore storage errors */
     }
 }
+
+loadSavedIconPositions();
 
 /* =========================================================
    VFS HELPERS (LOOKUP, PARENTS, MOVE)
 ========================================================= */
 
 function getEntity(kind, id) {
+    // Games are not stored in vfsState, so a small description object is returned
+    if (kind === "app") {
+        return APP_REGISTRY[id] ? { id, name: APP_REGISTRY[id].label } : null;
+    }
+
     const list = kind === "folder" ? vfsState.folders : vfsState.notes;
     return list.find(item => item.id === id) || null;
 }
@@ -366,9 +420,9 @@ function collectFolderContents(folderId) {
     return result;
 }
 
-/* Puts a folder or a note inside a folder. Returns true on success. */
+/* Puts a folder, a note or a game inside a folder. Returns true on success. */
 function moveEntityIntoFolder(kind, id, targetFolderId) {
-    if (kind !== "folder" && kind !== "note") return false;
+    if (!canBeInFolder(kind, id)) return false;
 
     const target = getEntity("folder", targetFolderId);
     const entity = getEntity(kind, id);
@@ -484,15 +538,36 @@ function openNameModal({ title, description, initialValue = "", confirmLabel = "
    When the column is full, the next icon starts the next column.
 ========================================================= */
 
-const DESKTOP_GRID = {
+/* Grid sizes. The phone grid is smaller so the icons stay compact. */
+const DESKTOP_GRID_PC = {
     startX: 18,
     startY: 74,
     stepX: 104,
     stepY: 104,
+    minX: 12,
+    minY: 68,
+    sideMargin: 18,
     taskbarHeight: 56,
     bottomMargin: 10,
     flowGap: 2
 };
+
+const DESKTOP_GRID_MOBILE = {
+    startX: 8,
+    startY: 62,
+    stepX: 72,
+    stepY: 86,
+    minX: 4,
+    minY: 56,
+    sideMargin: 6,
+    taskbarHeight: 52,
+    bottomMargin: 8,
+    flowGap: 2
+};
+
+function getGridMetrics() {
+    return isMobileViewport() ? DESKTOP_GRID_MOBILE : DESKTOP_GRID_PC;
+}
 
 function getDesktopIcons() {
     return Array.from(document.querySelectorAll(".desktop-icon"));
@@ -523,37 +598,42 @@ function hasValidPosition(pos) {
 }
 
 function clampIconPosition(x, y, w, h) {
-    const maxX = Math.max(12, window.innerWidth - w - 18);
+    const grid = getGridMetrics();
+
+    const maxX = Math.max(grid.minX, window.innerWidth - w - grid.sideMargin);
     const maxY = Math.max(
-        DESKTOP_GRID.startY,
-        window.innerHeight - h - DESKTOP_GRID.taskbarHeight - DESKTOP_GRID.bottomMargin
+        grid.startY,
+        window.innerHeight - h - grid.taskbarHeight - grid.bottomMargin
     );
 
     return {
-        x: Math.max(12, Math.min(x, maxX)),
-        y: Math.max(68, Math.min(y, maxY))
+        x: Math.max(grid.minX, Math.min(x, maxX)),
+        y: Math.max(grid.minY, Math.min(y, maxY))
     };
 }
 
 function getGridRowCount() {
+    const grid = getGridMetrics();
+
     const usable =
         window.innerHeight -
-        DESKTOP_GRID.taskbarHeight -
-        DESKTOP_GRID.bottomMargin -
-        DESKTOP_GRID.startY;
+        grid.taskbarHeight -
+        grid.bottomMargin -
+        grid.startY;
 
-    return Math.max(1, Math.floor(usable / DESKTOP_GRID.stepY));
+    return Math.max(1, Math.floor(usable / grid.stepY));
 }
 
-/* Slot number -> pixel position (column by column) */
+/* Slot number -> pixel position (column by column, top to bottom) */
 function getGridSlot(index) {
+    const grid = getGridMetrics();
     const rows = getGridRowCount();
     const col = Math.floor(index / rows);
     const row = index % rows;
 
     return {
-        x: DESKTOP_GRID.startX + col * DESKTOP_GRID.stepX,
-        y: DESKTOP_GRID.startY + row * DESKTOP_GRID.stepY
+        x: grid.startX + col * grid.stepX,
+        y: grid.startY + row * grid.stepY
     };
 }
 
@@ -615,15 +695,6 @@ function sortIconsByDefaultOrder(icons) {
         .map(entry => entry.button);
 }
 
-function clearIconInlinePositions() {
-    getDesktopIcons().forEach(button => {
-        button.style.position = "";
-        button.style.left = "";
-        button.style.top = "";
-        button.style.zIndex = "";
-    });
-}
-
 function placeIcon(button, x, y) {
     button.style.position = "fixed";
     button.style.left = `${x}px`;
@@ -632,10 +703,8 @@ function placeIcon(button, x, y) {
 }
 
 function applyIconPositionsToDesktop() {
-    if (!canDragDesktopIcons()) {
-        clearIconInlinePositions();
-        return;
-    }
+    // Switching between phone and PC size loads the matching saved layout
+    if (iconPositionsMode !== getCurrentIconMode()) loadSavedIconPositions();
 
     const icons = sortIconsByDefaultOrder(getDesktopIcons().filter(isIconRendered));
     const placedRects = [];
@@ -660,7 +729,7 @@ function applyIconPositionsToDesktop() {
         const { w, h } = getIconSize(button);
         let slot = getGridSlot(slotIndex);
 
-        while (slotIndex < 400 && collidesWithAny(slot.x, slot.y, w, h, placedRects, DESKTOP_GRID.flowGap)) {
+        while (slotIndex < 400 && collidesWithAny(slot.x, slot.y, w, h, placedRects, getGridMetrics().flowGap)) {
             slotIndex++;
             slot = getGridSlot(slotIndex);
         }
@@ -677,7 +746,7 @@ function applyIconPositionsToDesktop() {
 function resetDesktopIconPositionsToDefault() {
     savedIconPositions = {};
     try {
-        localStorage.removeItem(ICON_POS_KEY);
+        localStorage.removeItem(getIconPositionsStorageKey(iconPositionsMode));
     } catch (err) {
         /* Ignore storage errors */
     }
@@ -702,9 +771,18 @@ function syncDesktopSelectionVisuals() {
 let iconDragState = null;
 let suppressIconClickUntil = 0;
 
+/* What a desktop icon is: a user folder, a user note or a system app / game */
+function getIconEntityRef(button) {
+    if (button.dataset.entityType) {
+        return { kind: button.dataset.entityType, id: button.dataset.entityId };
+    }
+    return { kind: "app", id: button.dataset.app };
+}
+
+/* Folders, notes and games can enter a folder. Level 1 apps cannot. */
 function isDroppableIntoFolder(button) {
-    const type = button.dataset.entityType;
-    return type === "folder" || type === "note";
+    const { kind, id } = getIconEntityRef(button);
+    return canBeInFolder(kind, id);
 }
 
 function findFolderUnderPoint(clientX, clientY, excludedButtons) {
@@ -736,10 +814,9 @@ function moveDesktopIconsIntoFolder(buttons, folderBtn) {
     if (!folderId) return;
 
     buttons.forEach(button => {
-        const kind = button.dataset.entityType;
-        const id = button.dataset.entityId;
+        const { kind, id } = getIconEntityRef(button);
         if (moveEntityIntoFolder(kind, id, folderId)) {
-            selectedDesktopKeys.delete(id);
+            selectedDesktopKeys.delete(getIconKey(button));
         }
     });
 
@@ -802,14 +879,15 @@ function bindDesktopIconEvents(button) {
     if (button.dataset.boundDrag === "true") return;
     button.dataset.boundDrag = "true";
 
-    button.addEventListener("mousedown", e => {
-        if (e.button !== 0 || !canDragDesktopIcons()) return;
+    button.addEventListener("pointerdown", e => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
 
         const key = getIconKey(button);
         const additive = e.ctrlKey || e.metaKey;
 
-        // Plain press on an unselected icon -> select only this icon
-        if (!additive && !selectedDesktopKeys.has(key)) {
+        // With a mouse, pressing an unselected icon selects only that icon.
+        // With a finger, selecting happens in "selection mode" (see the click handler).
+        if (e.pointerType === "mouse" && !additive && !selectedDesktopKeys.has(key)) {
             selectedDesktopKeys.clear();
             selectedDesktopKeys.add(key);
             syncDesktopSelectionVisuals();
@@ -821,6 +899,7 @@ function bindDesktopIconEvents(button) {
             : [button];
 
         iconDragState = {
+            pointerId: e.pointerId,
             startX: e.clientX,
             startY: e.clientY,
             moved: false,
@@ -839,14 +918,19 @@ function bindDesktopIconEvents(button) {
 
         const key = getIconKey(button);
 
+        // Ctrl+click toggles selection
         if (e.ctrlKey || e.metaKey) {
-            if (selectedDesktopKeys.has(key)) selectedDesktopKeys.delete(key);
-            else selectedDesktopKeys.add(key);
-            syncDesktopSelectionVisuals();
+            toggleDesktopSelection(key);
             return;
         }
 
         if (isMobileViewport()) {
+            // Selection mode: once something is selected, taps select / unselect
+            if (selectedDesktopKeys.size > 0) {
+                toggleDesktopSelection(key);
+                return;
+            }
+
             triggerDesktopIconOpen(button);
             return;
         }
@@ -867,6 +951,12 @@ function bindDesktopIconEvents(button) {
             triggerDesktopIconOpen(button);
         }
     });
+}
+
+function toggleDesktopSelection(key) {
+    if (selectedDesktopKeys.has(key)) selectedDesktopKeys.delete(key);
+    else selectedDesktopKeys.add(key);
+    syncDesktopSelectionVisuals();
 }
 
 /* =========================================================
@@ -949,8 +1039,8 @@ function resolveDragDelta(state, wanted, hoverFolderBtn) {
     );
 }
 
-document.addEventListener("mousemove", e => {
-    if (!iconDragState || !canDragDesktopIcons()) return;
+document.addEventListener("pointermove", e => {
+    if (!iconDragState || e.pointerId !== iconDragState.pointerId) return;
 
     const state = iconDragState;
     const dx = e.clientX - state.startX;
@@ -1010,7 +1100,7 @@ document.addEventListener("mousemove", e => {
     });
 });
 
-document.addEventListener("mouseup", () => {
+function finishIconDrag() {
     if (!iconDragState) return;
 
     const state = iconDragState;
@@ -1037,6 +1127,14 @@ document.addEventListener("mouseup", () => {
 
     if (staying.length) dropIconsOnFreeSlots(staying);
     moveDesktopIconsIntoFolder(droppable.map(m => m.button), state.hoverFolderBtn);
+}
+
+document.addEventListener("pointerup", e => {
+    if (iconDragState && e.pointerId === iconDragState.pointerId) finishIconDrag();
+});
+
+document.addEventListener("pointercancel", e => {
+    if (iconDragState && e.pointerId === iconDragState.pointerId) finishIconDrag();
 });
 
 /* =========================================================
@@ -1091,8 +1189,17 @@ function renderPinnedDesktopIcons(animateId = null) {
         if (!aliveKeys.has(key)) selectedDesktopKeys.delete(key);
     });
 
+    syncSystemIconsInsideFolders();
     applyIconPositionsToDesktop();
     renderExplorerViews();
+}
+
+/* A game that lives inside a folder is hidden from the desktop */
+function syncSystemIconsInsideFolders() {
+    document.querySelectorAll(".desktop-icon[data-app]").forEach(button => {
+        const isInsideFolder = Boolean(findParentFolder("app", button.dataset.app));
+        button.classList.toggle("is-in-folder", isInsideFolder);
+    });
 }
 
 /* Updates only the label of one icon (used while typing a note name) */
@@ -1106,6 +1213,11 @@ document.querySelectorAll(".desktop-icon").forEach(bindDesktopIconEvents);
 window.addEventListener("load", () => {
     // Fonts can change label wrapping, so lay the icons out once more
     applyIconPositionsToDesktop();
+});
+
+// Rotating the phone changes the grid
+window.addEventListener("orientationchange", () => {
+    setTimeout(applyIconPositionsToDesktop, 250);
 });
 
 /* =========================================================
@@ -1133,9 +1245,9 @@ const MARQUEE_BLOCKERS = [
     "button"
 ].join(", ");
 
-document.addEventListener("mousedown", e => {
-    if (isMobileViewport() || !marqueeEl) return;
-    if (e.button !== 0 && e.button !== 2) return;
+document.addEventListener("pointerdown", e => {
+    if (!marqueeEl) return;
+    if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 2) return;
 
     const target = e.target;
 
@@ -1153,6 +1265,7 @@ document.addEventListener("mousedown", e => {
     const additive = e.ctrlKey || e.metaKey;
 
     marqueeState = {
+        pointerId: e.pointerId,
         button: e.button,
         startX: e.clientX,
         startY: e.clientY,
@@ -1160,15 +1273,15 @@ document.addEventListener("mousedown", e => {
         baseSelection: additive ? new Set(selectedDesktopKeys) : new Set()
     };
 
-    // Plain left click on empty desktop clears the selection
+    // Plain press on the empty desktop clears the selection
     if (e.button === 0 && !additive) {
         selectedDesktopKeys.clear();
         syncDesktopSelectionVisuals();
     }
 });
 
-document.addEventListener("mousemove", e => {
-    if (!marqueeState || !marqueeEl) return;
+document.addEventListener("pointermove", e => {
+    if (!marqueeState || !marqueeEl || e.pointerId !== marqueeState.pointerId) return;
 
     const dx = e.clientX - marqueeState.startX;
     const dy = e.clientY - marqueeState.startY;
@@ -1179,6 +1292,9 @@ document.addEventListener("mousemove", e => {
         marqueeState.active = true;
         marqueeEl.style.display = "block";
         document.body.classList.add("no-select");
+
+        // A moving finger is a selection, not a long-press
+        cancelLongPress();
     }
 
     const left = Math.min(marqueeState.startX, e.clientX);
@@ -1210,7 +1326,7 @@ document.addEventListener("mousemove", e => {
     syncDesktopSelectionVisuals();
 });
 
-document.addEventListener("mouseup", () => {
+function finishMarquee() {
     if (!marqueeState || !marqueeEl) return;
 
     const wasDragging = marqueeState.active;
@@ -1231,7 +1347,10 @@ document.addEventListener("mouseup", () => {
             suppressNextContextMenu = false;
         }, 80);
     }
-});
+}
+
+document.addEventListener("pointerup", finishMarquee);
+document.addEventListener("pointercancel", finishMarquee);
 
 /* Delete key sends the selected desktop folders/notes to the Recycle Bin */
 document.addEventListener("keydown", e => {
@@ -1239,8 +1358,8 @@ document.addEventListener("keydown", e => {
     if (e.target.closest?.("input, textarea, select, [contenteditable='true']")) return;
     if (selectedDesktopKeys.size === 0) return;
 
-    const keys = Array.from(selectedDesktopKeys);
-    keys.forEach(key => {
+    // Only user folders and notes can be deleted (apps and games never can)
+    Array.from(selectedDesktopKeys).forEach(key => {
         if (getEntity("folder", key)) moveUserEntityToTrash("folder", key);
         else if (getEntity("note", key)) moveUserEntityToTrash("note", key);
     });
@@ -1298,7 +1417,15 @@ function bindExplorerSelection(container, selection, onChange) {
         }
 
         if (isMobileViewport()) {
-            openExplorerEntity(tile.dataset.ctxKind, tile.dataset.ctxId);
+            // Nothing selected -> a tap opens the item.
+            // Something selected (selection mode) -> a tap selects / unselects.
+            if (selection.size === 0) {
+                openExplorerEntity(tile.dataset.ctxKind, tile.dataset.ctxId);
+            } else {
+                if (selection.has(key)) selection.delete(key);
+                else selection.add(key);
+                onChange();
+            }
             return;
         }
 
@@ -1308,6 +1435,8 @@ function bindExplorerSelection(container, selection, onChange) {
     });
 
     container.addEventListener("dblclick", e => {
+        if (isMobileViewport()) return;
+
         const tile = e.target.closest("[data-ek]");
         if (!tile) return;
         openExplorerEntity(tile.dataset.ctxKind, tile.dataset.ctxId);
@@ -1320,17 +1449,33 @@ function syncExplorerSelectionVisuals(container, selection) {
     });
 }
 
-/* Splits "kind:id" keys back into entities (only user folders & notes) */
-function getSelectedUserEntities(selection) {
+/* "system-app:game-snake" -> { kind: "app", id: "game-snake" } */
+function parseExplorerKey(key) {
+    const [kind, ...rest] = key.split(":");
+    return { kind: kind === "system-app" ? "app" : kind, id: rest.join(":") };
+}
+
+/* Selected entities that pass `rule` (canBeInFolder or canBeDeleted) */
+function getSelectedEntities(selection, rule) {
     const list = [];
+
     selection.forEach(key => {
-        const [kind, ...rest] = key.split(":");
-        const id = rest.join(":");
-        if ((kind === "folder" || kind === "note") && getEntity(kind, id)) {
+        const { kind, id } = parseExplorerKey(key);
+        if (rule(kind, id) && getEntity(kind, id)) {
             list.push({ kind, id });
         }
     });
     return list;
+}
+
+/* Folders and notes: can be renamed and deleted */
+function getSelectedUserEntities(selection) {
+    return getSelectedEntities(selection, canBeDeleted);
+}
+
+/* Folders, notes and games: can be moved in and out of folders */
+function getSelectedMovableEntities(selection) {
+    return getSelectedEntities(selection, canBeInFolder);
 }
 
 /* Re-draws every explorer-like view that is currently showing user data */
@@ -1406,6 +1551,7 @@ function getExplorerItems() {
     });
 
     SYSTEM_APPS_LIST.forEach(app => {
+        const parent = findParentFolder("app", app.id);
         items.push({
             section: app.group === "game" ? "games" : "apps",
             kind: "system-app",
@@ -1414,7 +1560,7 @@ function getExplorerItems() {
             name: app.label,
             type: "Application",
             detail: app.group === "game" ? "Game" : "System app",
-            location: "System",
+            location: parent ? parent.name : "System",
             modified: ""
         });
     });
@@ -1782,6 +1928,13 @@ function getAddableTargets(folder) {
         targets.push({ kind: "folder", id: other.id, label: `📂 ${other.name}` });
     });
 
+    // Games (level 2) can be put in folders too. Level 1 apps never can.
+    SYSTEM_APPS_LIST.forEach(app => {
+        if (!canBeInFolder("app", app.id)) return;
+        if (folder.children.some(c => c.kind === "app" && c.id === app.id)) return;
+        targets.push({ kind: "app", id: app.id, label: `🎮 ${app.label}` });
+    });
+
     return targets;
 }
 
@@ -1798,6 +1951,16 @@ function getFolderChildItems(folder) {
                 icon: "📝",
                 name: `${note.name}.txt`,
                 detail: `${(note.content || "").length} chars`
+            });
+        } else if (child.kind === "app") {
+            const info = APP_REGISTRY[child.id];
+            if (!info) return;
+            items.push({
+                kind: "system-app",
+                id: child.id,
+                icon: info.icon,
+                name: info.label,
+                detail: "Game"
             });
         } else {
             const sub = getEntity("folder", child.id);
@@ -1920,7 +2083,7 @@ function renderFolderViewer() {
     });
 
     document.getElementById("folderMoveOutBtn")?.addEventListener("click", () => {
-        const picked = getSelectedUserEntities(selectedFolderKeys);
+        const picked = getSelectedMovableEntities(selectedFolderKeys);
         if (picked.length === 0) return;
 
         picked.forEach(({ kind, id }) => moveEntityToDesktop(kind, id));
@@ -1937,22 +2100,28 @@ function renderFolderViewer() {
 }
 
 /* =========================================================
-   TRASH ANIMATION
-   The deleted icon breaks into tiny particles (using the real colors of
-   its emoji) that fly into the Recycle Bin, and the bin bounces.
+   TRASH & RESTORE ANIMATION (PARTICLES)
+   Delete : the icon crumbles into tiny particles (the real colors of its
+            emoji) that fly into the Recycle Bin.
+   Restore: the same particles leave the Recycle Bin and rebuild the shape
+            of the file where it comes back.
 ========================================================= */
 
-const TRASH_FX = {
+const PARTICLE_FX = {
     maxParticles: 260,
-    minDuration: 650,
-    maxDuration: 1050,
-    maxDelay: 260,
     glyphSize: 64,
-    glyphFontSize: 48
+    glyphFontSize: 48,
+
+    trash: { minDuration: 650, maxDuration: 1050, maxDelay: 260 },
+    restore: { minDuration: 750, maxDuration: 1150, maxDelay: 240 }
 };
 
-/* Where the deleted item is on screen right now (desktop icon, explorer tile or folder tile) */
-function findTrashAnimationSourceRect(kind, id) {
+function getEmojiForKind(kind) {
+    return kind === "folder" ? "📂" : "📝";
+}
+
+/* Where the item icon is on screen right now (desktop icon, explorer tile or folder tile) */
+function findEntityIconRect(kind, id) {
     const selectors = [
         `.desktop-icon[data-entity-id="${id}"] .app-icon-box`,
         `[data-ek="${kind}:${id}"] .ex-item-icon`,
@@ -1966,8 +2135,8 @@ function findTrashAnimationSourceRect(kind, id) {
     return null;
 }
 
-/* Where the particles fly to: the Recycle Bin icon, or its taskbar button */
-function findTrashAnimationTarget() {
+/* The point the particles fly to / from: the Recycle Bin icon, or its taskbar button */
+function findRecycleBinPoint() {
     const candidates = [
         '.desktop-icon[data-app="recycle-bin"] .app-icon-box',
         '.taskbar-app[data-app="recycle-bin"]'
@@ -1985,13 +2154,13 @@ function findTrashAnimationTarget() {
 
 /* Draws the emoji on a hidden canvas and returns its visible pixels (position + color) */
 function readEmojiPixels(emoji) {
-    const size = TRASH_FX.glyphSize;
+    const size = PARTICLE_FX.glyphSize;
     const canvas = document.createElement("canvas");
     canvas.width = size;
     canvas.height = size;
 
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    ctx.font = `${TRASH_FX.glyphFontSize}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+    ctx.font = `${PARTICLE_FX.glyphFontSize}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(emoji, size / 2, size / 2 + 2);
@@ -2010,11 +2179,12 @@ function readEmojiPixels(emoji) {
     return pixels;
 }
 
-function createTrashParticles(rect, emoji, target) {
+/* A random selection of the emoji pixels, positioned on top of `rect` */
+function sampleEmojiPixels(emoji, rect) {
+    const half = PARTICLE_FX.glyphSize / 2;
+    const scale = rect.width / PARTICLE_FX.glyphFontSize;
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
-    const scale = rect.width / TRASH_FX.glyphFontSize;
-    const half = TRASH_FX.glyphSize / 2;
 
     let pixels = readEmojiPixels(emoji);
 
@@ -2027,29 +2197,64 @@ function createTrashParticles(rect, emoji, target) {
         }));
     }
 
-    // Shuffle, then keep a limited amount so the animation stays smooth
     pixels.sort(() => Math.random() - 0.5);
-    pixels = pixels.slice(0, TRASH_FX.maxParticles);
 
-    return pixels.map(pixel => {
-        const startX = centerX + (pixel.x - half) * scale;
-        const startY = centerY + (pixel.y - half) * scale;
+    return pixels.slice(0, PARTICLE_FX.maxParticles).map(pixel => ({
+        x: centerX + (pixel.x - half) * scale,
+        y: centerY + (pixel.y - half) * scale,
+        centerX,
+        centerY,
+        color: pixel.color
+    }));
+}
 
+/* DELETE: particles start on the icon and end at the Recycle Bin */
+function createTrashParticles(rect, emoji, binPoint) {
+    const fx = PARTICLE_FX.trash;
+
+    return sampleEmojiPixels(emoji, rect).map(point => {
         // The particle first drifts outwards a little (the "crumbling" look)
-        const angle = Math.atan2(startY - centerY, startX - centerX) + (Math.random() - 0.5) * 1.2;
+        const angle = Math.atan2(point.y - point.centerY, point.x - point.centerX) + (Math.random() - 0.5) * 1.2;
         const burst = 14 + Math.random() * 34;
+
+        return {
+            startX: point.x,
+            startY: point.y,
+            controlX: point.x + Math.cos(angle) * burst,
+            controlY: point.y + Math.sin(angle) * burst - 10 - Math.random() * 24,
+            endX: binPoint.x + (Math.random() - 0.5) * 14,
+            endY: binPoint.y + (Math.random() - 0.5) * 10,
+            delay: Math.random() * fx.maxDelay,
+            duration: fx.minDuration + Math.random() * (fx.maxDuration - fx.minDuration),
+            size: 1.1 + Math.random() * 1.7,
+            color: point.color
+        };
+    });
+}
+
+/* RESTORE: particles start at the Recycle Bin and end on the exact pixels of the icon */
+function createRestoreParticles(binPoint, rect, emoji) {
+    const fx = PARTICLE_FX.restore;
+
+    return sampleEmojiPixels(emoji, rect).map(point => {
+        const startX = binPoint.x + (Math.random() - 0.5) * 18;
+        const startY = binPoint.y + (Math.random() - 0.5) * 12;
+
+        // The path bends sideways and upwards, so the particles sweep out like a cloud
+        const midX = (startX + point.x) / 2;
+        const midY = (startY + point.y) / 2;
 
         return {
             startX,
             startY,
-            controlX: startX + Math.cos(angle) * burst,
-            controlY: startY + Math.sin(angle) * burst - 10 - Math.random() * 24,
-            endX: target.x + (Math.random() - 0.5) * 14,
-            endY: target.y + (Math.random() - 0.5) * 10,
-            delay: Math.random() * TRASH_FX.maxDelay,
-            duration: TRASH_FX.minDuration + Math.random() * (TRASH_FX.maxDuration - TRASH_FX.minDuration),
-            size: 1.1 + Math.random() * 1.7,
-            color: pixel.color
+            controlX: midX + (Math.random() - 0.5) * 220,
+            controlY: midY - 40 - Math.random() * 130,
+            endX: point.x,
+            endY: point.y,
+            delay: Math.random() * fx.maxDelay,
+            duration: fx.minDuration + Math.random() * (fx.maxDuration - fx.minDuration),
+            size: 1.4 + Math.random() * 1.2,
+            color: point.color
         };
     });
 }
@@ -2060,7 +2265,7 @@ function pointOnCurve(from, control, to, t) {
     return inv * inv * from + 2 * inv * t * control + t * t * to;
 }
 
-/* Starts slowly (crumbling), then speeds up into the bin */
+/* Starts slowly, then speeds up, then settles */
 function easeInOutCubic(t) {
     return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
@@ -2078,18 +2283,14 @@ function bounceRecycleBin() {
     });
 }
 
-function playTrashAnimation(kind, id) {
-    // If the icon cannot be found on screen, the particles start from the screen center
-    const rect = findTrashAnimationSourceRect(kind, id) || {
-        left: window.innerWidth / 2 - 24,
-        top: window.innerHeight / 2 - 24,
-        width: 48,
-        height: 48
-    };
-
-    const target = findTrashAnimationTarget();
-    const particles = createTrashParticles(rect, kind === "folder" ? "📂" : "📝", target);
-
+/*
+   Draws the particles on a full-screen canvas until all of them arrived.
+   options.fadeOut     : particles shrink and fade at the end (delete)
+   options.keepArrived : arrived particles stay drawn on their spot (restore)
+   options.onQuarter() : called once, when 25% of the particles arrived
+   options.onDone()    : called when everything is finished
+*/
+function runParticleCanvas(particles, options) {
     const canvas = document.createElement("canvas");
     const ratio = window.devicePixelRatio || 1;
     canvas.width = window.innerWidth * ratio;
@@ -2101,11 +2302,11 @@ function playTrashAnimation(kind, id) {
     ctx.scale(ratio, ratio);
 
     const startTime = performance.now();
-    let hasBounced = false;
+    let quarterReported = false;
 
     function frame(now) {
         const elapsed = now - startTime;
-        let stillFlying = 0;
+        let notArrived = 0;
         let arrived = 0;
 
         ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
@@ -2113,26 +2314,32 @@ function playTrashAnimation(kind, id) {
         particles.forEach(p => {
             const progress = (elapsed - p.delay) / p.duration;
 
+            // Waiting: the particle still sits on its starting spot
             if (progress < 0) {
-                // Not started yet: it still sits on the icon
-                stillFlying++;
+                notArrived++;
                 ctx.fillStyle = p.color;
                 ctx.fillRect(p.startX, p.startY, p.size, p.size);
                 return;
             }
+
+            // Arrived
             if (progress >= 1) {
                 arrived++;
+                if (options.keepArrived) {
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(p.endX, p.endY, p.size, p.size);
+                }
                 return;
             }
 
-            stillFlying++;
+            // Flying
+            notArrived++;
             const t = easeInOutCubic(progress);
             const x = pointOnCurve(p.startX, p.controlX, p.endX, t);
             const y = pointOnCurve(p.startY, p.controlY, p.endY, t);
 
-            // Shrinks and fades near the end
-            const fade = progress > 0.8 ? (1 - progress) / 0.2 : 1;
-            const size = p.size * (1 - 0.6 * progress);
+            const fade = options.fadeOut && progress > 0.8 ? (1 - progress) / 0.2 : 1;
+            const size = options.fadeOut ? p.size * (1 - 0.6 * progress) : p.size;
 
             ctx.globalAlpha = fade;
             ctx.fillStyle = p.color;
@@ -2142,19 +2349,69 @@ function playTrashAnimation(kind, id) {
             ctx.globalAlpha = 1;
         });
 
-        if (!hasBounced && arrived > particles.length * 0.25) {
-            hasBounced = true;
-            bounceRecycleBin();
+        if (!quarterReported && arrived > particles.length * 0.25) {
+            quarterReported = true;
+            options.onQuarter?.();
         }
 
-        if (stillFlying > 0) {
+        if (notArrived > 0) {
             requestAnimationFrame(frame);
-        } else {
-            canvas.remove();
+            return;
         }
+
+        canvas.remove();
+        options.onDone?.();
     }
 
     requestAnimationFrame(frame);
+}
+
+function playTrashAnimation(kind, id) {
+    // If the icon cannot be found on screen, the particles start from the screen center
+    const rect = findEntityIconRect(kind, id) || {
+        left: window.innerWidth / 2 - 24,
+        top: window.innerHeight / 2 - 24,
+        width: 48,
+        height: 48
+    };
+
+    const particles = createTrashParticles(rect, getEmojiForKind(kind), findRecycleBinPoint());
+
+    runParticleCanvas(particles, {
+        fadeOut: true,
+        keepArrived: false,
+        onQuarter: bounceRecycleBin
+    });
+}
+
+function playRestoreAnimation(kind, id) {
+    const icon = document.querySelector(`.desktop-icon[data-entity-id="${id}"]`);
+    const rect = findEntityIconRect(kind, id);
+    if (!icon || !rect) return;
+
+    // The real icon stays invisible until the particles finished building it
+    icon.classList.add("is-materializing");
+
+    const reveal = () => {
+        icon.classList.remove("is-materializing");
+        icon.classList.remove("pulse-anim-restore");
+        void icon.offsetWidth; // restart the pop animation
+        icon.classList.add("pulse-anim-restore");
+    };
+
+    // Safety net: the icon must never stay hidden
+    const safetyTimer = setTimeout(reveal, 3500);
+
+    bounceRecycleBin();
+
+    runParticleCanvas(createRestoreParticles(findRecycleBinPoint(), rect, getEmojiForKind(kind)), {
+        fadeOut: false,
+        keepArrived: true,
+        onDone: () => {
+            clearTimeout(safetyTimer);
+            reveal();
+        }
+    });
 }
 
 /* =========================================================
@@ -2205,6 +2462,9 @@ function closeWindowById(appName) {
 }
 
 function moveUserEntityToTrash(kind, id) {
+    // Apps and games can never be deleted
+    if (!canBeDeleted(kind, id)) return;
+
     const entity = getEntity(kind, id);
     if (!entity) return;
 
@@ -2269,6 +2529,7 @@ function restoreTrashEntries(trashIds) {
     if (!trashIds || trashIds.length === 0) return;
 
     const remaining = [];
+    const restoredRefs = [];
     let restoredCount = 0;
     let lastRestoredId = null;
 
@@ -2290,6 +2551,7 @@ function restoreTrashEntries(trashIds) {
             vfsState.notes.push(entry.data);
         }
 
+        restoredRefs.push({ kind: entry.itemType, id: entry.data.id });
         lastRestoredId = entry.data.id;
         selectedTrashIds.delete(entry.id);
         restoredCount++;
@@ -2299,6 +2561,15 @@ function restoreTrashEntries(trashIds) {
     saveVfsState();
     renderPinnedDesktopIcons(lastRestoredId);
     renderRecycleBin(`بازگردانی ${restoredCount} آیتم انجام شد.`);
+
+    // The icons are on the desktop now: let the particles rebuild them
+    restoredRefs.forEach(({ kind, id }) => {
+        try {
+            playRestoreAnimation(kind, id);
+        } catch (err) {
+            console.warn("Restore animation failed:", err);
+        }
+    });
 }
 
 function renderRecycleBin(statusMsg = "") {
@@ -2488,11 +2759,86 @@ function addTaskbarPinMenuItem(menu, appId) {
     }
 }
 
+/*
+   Which selection a right-clicked item belongs to
+   (desktop icons, This PC window or the folder window).
+*/
+function getSelectionStoreForMeta(meta) {
+    const id = meta.kind === "system-app" ? meta.app : meta.id;
+
+    if (meta.source === "desktop") {
+        return { set: selectedDesktopKeys, key: id, refresh: syncDesktopSelectionVisuals };
+    }
+    if (meta.source === "this-pc") {
+        return { set: selectedExplorerKeys, key: `${meta.kind}:${id}`, refresh: renderThisPcExplorer };
+    }
+    if (meta.source === "folder") {
+        return { set: selectedFolderKeys, key: `${meta.kind}:${id}`, refresh: renderFolderViewer };
+    }
+    return null;
+}
+
+/*
+   Everything that "Delete" should remove.
+   If the clicked item is part of a bigger selection, the whole selection goes
+   to the Recycle Bin. Otherwise only the clicked item.
+*/
+function getDeleteTargets(meta) {
+    const clicked = { kind: meta.kind, id: meta.id };
+    const store = getSelectionStoreForMeta(meta);
+    if (!store) return [clicked];
+
+    let selected = [];
+
+    if (meta.source === "desktop") {
+        selected = Array.from(store.set).map(key => {
+            if (getEntity("folder", key)) return { kind: "folder", id: key };
+            if (getEntity("note", key)) return { kind: "note", id: key };
+            return null;
+        }).filter(Boolean);
+    } else {
+        selected = getSelectedUserEntities(store.set);
+    }
+
+    const clickedIsSelected = selected.some(item => item.kind === clicked.kind && item.id === clicked.id);
+    return clickedIsSelected ? selected : [clicked];
+}
+
+/* Touch screens: "Select" starts selection mode (taps then select more items) */
+function addSelectMenuItem(menu, meta) {
+    if (!isMobileViewport()) return;
+
+    const store = getSelectionStoreForMeta(meta);
+    if (!store) return;
+
+    const isSelected = store.set.has(store.key);
+
+    addMenuButton(menu, isSelected ? "☐ Unselect" : "☑ Select", () => {
+        const current = getSelectionStoreForMeta(meta);
+        if (!current) return;
+
+        if (current.set.has(current.key)) current.set.delete(current.key);
+        else current.set.add(current.key);
+        current.refresh();
+    });
+}
+
 /* ---------- Menu for desktop / This PC / Start icons of system apps ---------- */
 function buildSystemAppMenu(menu, meta) {
     const appId = meta.app;
 
     addMenuButton(menu, "🚀 Open", () => openWindow(appId), "color: var(--cyan, #22d3ee); font-weight: 600;");
+
+    // A game that lives inside a folder can be taken out again
+    if (findParentFolder("app", appId)) {
+        addMenuButton(menu, "🖥 Move to Desktop", () => {
+            moveEntityToDesktop("app", appId);
+            saveVfsState();
+            renderPinnedDesktopIcons();
+        });
+    }
+
+    addSelectMenuItem(menu, meta);
 
     if (appId === "about") {
         addMenuButton(menu, "⚙ Properties (System & Lab)", () => openWindow("pc-properties"), "color: var(--gold, #d4af37); font-weight: 700;");
@@ -2565,11 +2911,19 @@ function buildUserEntityMenu(menu, meta) {
         );
     }
 
+    addSelectMenuItem(menu, meta);
+
+    // Deleting a selected item deletes the whole selection
+    const deleteTargets = getDeleteTargets(meta);
+    const deleteLabel = deleteTargets.length > 1
+        ? `🗑️ Delete ${deleteTargets.length} items to Recycle Bin`
+        : "🗑️ Delete to Recycle Bin";
+
     addMenuDivider(menu);
     addMenuButton(
         menu,
-        "🗑️ Delete to Recycle Bin",
-        () => moveUserEntityToTrash(meta.kind, meta.id),
+        deleteLabel,
+        () => deleteTargets.forEach(({ kind, id }) => moveUserEntityToTrash(kind, id)),
         "color: #fb7185;"
     );
 }
@@ -2676,7 +3030,12 @@ function resolveContextTarget(target) {
     if (ctxItem) {
         const kind = ctxItem.dataset.ctxKind;
         const id = ctxItem.dataset.ctxId;
-        return kind === "system-app" ? { kind, app: id } : { kind, id };
+
+        let source = null;
+        if (ctxItem.closest("#window-folder-viewer")) source = "folder";
+        else if (ctxItem.closest("#window-about")) source = "this-pc";
+
+        return kind === "system-app" ? { kind, app: id, id, source } : { kind, id, source };
     }
 
     // Desktop icons
@@ -2684,10 +3043,10 @@ function resolveContextTarget(target) {
     if (iconBtn) {
         const type = iconBtn.dataset.entityType;
         if (type === "folder" || type === "note") {
-            return { kind: type, id: iconBtn.dataset.entityId };
+            return { kind: type, id: iconBtn.dataset.entityId, source: "desktop" };
         }
         if (iconBtn.dataset.app) {
-            return { kind: "system-app", app: iconBtn.dataset.app, source: "desktop" };
+            return { kind: "system-app", app: iconBtn.dataset.app, id: iconBtn.dataset.app, source: "desktop" };
         }
     }
 
@@ -2772,6 +3131,20 @@ document.addEventListener("contextmenu", e => {
             selectedDesktopKeys.clear();
             selectedDesktopKeys.add(key);
             syncDesktopSelectionVisuals();
+        }
+    }
+
+    // Same for tiles inside This PC / the folder window
+    const tile = target.closest("[data-ek]");
+    if (tile) {
+        const selection = tile.closest("#window-folder-viewer")
+            ? selectedFolderKeys
+            : tile.closest("#window-about") ? selectedExplorerKeys : null;
+
+        if (selection && !selection.has(tile.dataset.ek)) {
+            selection.clear();
+            selection.add(tile.dataset.ek);
+            syncExplorerSelectionVisuals(tile.closest(".ex-main"), selection);
         }
     }
 
@@ -4233,5 +4606,48 @@ renderTaskbar();
 
     document.addEventListener("keydown", e => {
         if (e.key === "Escape" && guide.classList.contains("is-visible")) closeMobileGuide();
+    });
+})();
+
+/* =========================================================
+   NO ZOOM / NO TEXT SELECTION (JS PART)
+   Pinch zoom, Ctrl+wheel, Ctrl +/- and text selection are blocked
+   everywhere except inside input fields and notes.
+========================================================= */
+
+(function lockZoomAndSelection() {
+    function isEditable(node) {
+        const element = node && node.nodeType === 3 ? node.parentElement : node;
+        return Boolean(element && element.closest && element.closest("input, textarea, [contenteditable='true']"));
+    }
+
+    // iOS Safari pinch gestures
+    ["gesturestart", "gesturechange", "gestureend"].forEach(name => {
+        document.addEventListener(name, e => e.preventDefault());
+    });
+
+    // Two fingers on the screen = pinch
+    document.addEventListener("touchmove", e => {
+        if (e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+
+    // Trackpad pinch and Ctrl + mouse wheel
+    document.addEventListener("wheel", e => {
+        if (e.ctrlKey) e.preventDefault();
+    }, { passive: false });
+
+    // Ctrl / Cmd + plus, minus, zero
+    document.addEventListener("keydown", e => {
+        if ((e.ctrlKey || e.metaKey) && ["+", "-", "=", "_", "0"].includes(e.key)) {
+            e.preventDefault();
+        }
+    });
+
+    document.addEventListener("selectstart", e => {
+        if (!isEditable(e.target)) e.preventDefault();
+    });
+
+    document.addEventListener("dragstart", e => {
+        if (!isEditable(e.target)) e.preventDefault();
     });
 })();

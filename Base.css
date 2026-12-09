@@ -574,3 +574,31 @@ body.theme-win7 .app-window {
     border: 1px solid rgba(96, 165, 250, 0.4) !important;
     box-shadow: 0 10px 30px rgba(0, 40, 100, 0.5);
 }
+
+
+/* =========================================================
+   NO ZOOM / NO TEXT SELECTION (whole site)
+   Text can still be selected inside input fields and notes.
+========================================================= */
+
+html,
+body {
+    /* panning is allowed, pinch-zoom and double-tap zoom are not */
+    touch-action: pan-x pan-y;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+}

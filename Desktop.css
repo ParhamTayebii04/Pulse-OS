@@ -113,6 +113,9 @@ body.theme-light {
 }
 
 .desktop-icon {
+    /* the finger drags the icon instead of scrolling the page */
+    touch-action: none;
+
     width: 90px;
     display: flex;
     flex-direction: column;
@@ -250,8 +253,14 @@ body.theme-light {
     box-shadow: 0 0 10px var(--cyan);
 }
 
+/* Always centered in the taskbar. When apps are unpinned, the rest stay in the middle. */
 .taskbar-apps {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+
     gap: 6px;
+    max-width: calc(100% - 340px);
 }
 
 .taskbar-app {
@@ -334,35 +343,16 @@ body.theme-light {
         padding: 16px;
     }
 
-    /* Small icons, 4 per row, so they do not eat the whole screen */
-    .desktop-icons {
-        top: 62px;
-        left: 0;
-        right: 0;
-        bottom: 60px;
-
-        width: auto;
-        padding: 6px 8px;
-
-        display: grid;
-        grid-auto-flow: row;
-        grid-template-rows: none;
-        grid-template-columns: repeat(4, 1fr);
-        grid-auto-rows: max-content;
-        align-content: start;
-        gap: 6px 2px;
-
-        overflow-y: auto;
-    }
-
+    /*
+       Icons use the same column-by-column layout as the PC (positioned by OS.js),
+       only smaller so they do not eat the whole screen.
+    */
     .desktop-icon {
-        width: 100%;
+        width: 64px;
         min-width: 0;
         min-height: 0;
         padding: 6px 2px;
         gap: 5px;
-
-        touch-action: manipulation;
     }
 
     .desktop-icon:hover {
@@ -386,7 +376,7 @@ body.theme-light {
         height: 19px;
     }
 
-    /* Taskbar: Start button + scrollable app list */
+    /* Taskbar: Start button on the left, all apps centered (they shrink to fit) */
     .taskbar {
         left: 0 !important;
         right: 0 !important;
@@ -398,7 +388,6 @@ body.theme-light {
         height: 52px !important;
         border-radius: 0 !important;
         padding: 0 8px !important;
-        gap: 8px;
     }
 
     .taskbar-right {
@@ -410,22 +399,13 @@ body.theme-light {
     }
 
     .taskbar-apps {
-        flex: 1 1 auto;
-        min-width: 0;
-        justify-content: flex-start;
         gap: 2px;
-
-        overflow-x: auto;
-        overflow-y: hidden;
-        scrollbar-width: none;
-    }
-
-    .taskbar-apps::-webkit-scrollbar {
-        display: none;
+        max-width: calc(100% - 120px);
     }
 
     .taskbar-app {
-        flex: 0 0 auto;
+        flex: 0 1 38px;
+        min-width: 26px;
         width: 38px;
         height: 38px;
     }
@@ -925,4 +905,24 @@ body.theme-light {
         -webkit-user-select: none;
         user-select: none;
     }
+}
+
+
+/* =========================================================
+   DESKTOP ICON STATES
+========================================================= */
+
+/* a game that was put inside a folder is not on the desktop anymore */
+.desktop-icon.is-in-folder {
+    display: none !important;
+}
+
+/* a restored icon is invisible until the particles finished building it */
+.desktop-icon.is-materializing {
+    visibility: hidden;
+}
+
+/* a finger drawing a selection box must not scroll the page */
+#desktop {
+    touch-action: none;
 }
