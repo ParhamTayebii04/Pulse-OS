@@ -127,7 +127,10 @@ class PulseApiError extends Error {
             return PULSE_FIELD_MESSAGES[this.field];
         }
 
-        let text = PULSE_ERROR_MESSAGES[this.code] || PULSE_ERROR_MESSAGES.internal_error;
+        let text = PULSE_ERROR_MESSAGES[this.code];
+
+        // An error the site does not know: show its code too, so the real cause can be found
+        if (!text) text = `${PULSE_ERROR_MESSAGES.internal_error} (${this.status || "—"} · ${this.code})`;
 
         if (this.retryAfterSeconds > 0) {
             text += ` لطفاً ${PulseUtil.duration(this.retryAfterSeconds)} دیگر دوباره تلاش کنید.`;
