@@ -20,7 +20,7 @@ Available commands:
   skills        Display technical skills
   projects      Show portfolio projects
   contact       Show contact information
-  open <app>    Open app (about, projects, terminal, contact, settings, snake, ttt, guess)
+  open <app>    Open app (about, projects, terminal, contact, settings, snake, ttt, guess, account, leaderboard)
   theme <name>  Switch theme (gold, light, oled, matrix, cyber, crimson, violet, pure-dark, win7)
   neofetch      Display Pulse OS system summary
   whoami        Current active user session
@@ -152,7 +152,13 @@ const appAliases = {
     tictactoe: "game-tictactoe",
     "game-tictactoe": "game-tictactoe",
     guess: "game-guess",
-    "game-guess": "game-guess"
+    "game-guess": "game-guess",
+    account: "account",
+    login: "account",
+    profile: "account",
+    leaderboard: "leaderboard",
+    rank: "leaderboard",
+    scores: "leaderboard"
 };
 
 function executeCommand(rawCommand) {
@@ -174,7 +180,7 @@ function executeCommand(rawCommand) {
             openWindow(mappedApp);
             printTerminal(`Opening "${mappedApp}"...`, "terminal-green");
         } else {
-            printTerminal(`Unknown app "${targetKey}". Try: about, projects, settings, snake, ttt, guess`, "terminal-error");
+            printTerminal(`Unknown app "${targetKey}". Try: about, projects, settings, snake, ttt, guess, account, leaderboard`, "terminal-error");
         }
         return;
     }

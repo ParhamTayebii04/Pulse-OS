@@ -21,6 +21,9 @@ function openWindow(appName) {
     bringToFront(windowElement);
     updateTaskbar(appName, true);
 
+    // Apps that load data (Leaderboard, Account) listen to this
+    window.dispatchEvent(new CustomEvent("pulse:window-opened", { detail: { app: appName } }));
+
     if (appName === "terminal") {
         setTimeout(() => {
             document.getElementById("terminalInput")?.focus();
@@ -317,7 +320,7 @@ function stopDrag() {
         backdrop.setAttribute("aria-modal", "true");
         const mobileHelpNote = `
             <p class="pulse-f11-note" dir="rtl">
-                کاربران موبایل: برای آشنایی با نحوه کار سایت در موبایل، در برنامه <strong>Settings</strong> روی آیکون <strong>؟</strong> بزنید.
+                کاربران موبایل: برای آشنایی با نحوه کار سایت در موبایل، در برنامه <strong>Settings</strong> دکمه‌ی <strong>راهنمای موبایل</strong> را بزنید.
             </p>
         `;
 
@@ -329,7 +332,7 @@ function stopDrag() {
 
         const mobileTipHtml = `
             <div class="pulse-f11-badge" dir="ltr">MOBILE TIP</div>
-            <p class="pulse-f11-text" dir="rtl">برای دیدن امکانات و نحوه کار سایت در موبایل، در برنامه <strong>Settings</strong> روی آیکون <span class="pulse-f11-key" dir="ltr">؟</span> بزنید.</p>
+            <p class="pulse-f11-text" dir="rtl">برای دیدن امکانات و نحوه کار سایت در موبایل، در برنامه <strong>Settings</strong> دکمه‌ی <span class="pulse-f11-key" dir="ltr">راهنمای موبایل</span> را بزنید.</p>
         `;
 
         backdrop.innerHTML = `

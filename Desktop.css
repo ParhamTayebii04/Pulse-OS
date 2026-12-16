@@ -839,49 +839,6 @@ body.theme-light {
 
 
 /* =========================================================
-   SETTINGS "?" HELP BUTTON
-========================================================= */
-
-.settings-help-row {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 10px;
-    margin-bottom: -10px;
-}
-
-.settings-help-label {
-    color: var(--text-muted);
-    font-size: 11px;
-}
-
-.settings-help-btn {
-    width: 26px;
-    height: 26px;
-
-    display: grid;
-    place-items: center;
-
-    color: var(--cyan);
-    background: rgba(34, 211, 238, 0.1);
-    border: 1px solid rgba(34, 211, 238, 0.4);
-    border-radius: 50%;
-
-    font-family: var(--font-code);
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-
-    transition: background var(--transition), transform var(--transition);
-}
-
-.settings-help-btn:hover {
-    background: rgba(34, 211, 238, 0.22);
-    transform: scale(1.08);
-}
-
-
-/* =========================================================
    TOUCH SCREENS (long-press menu needs bigger targets)
 ========================================================= */
 

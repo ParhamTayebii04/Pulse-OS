@@ -29,7 +29,9 @@ const DEFAULT_DESKTOP_ORDER = [
     "terminal",
     "game-snake",
     "game-tictactoe",
-    "game-guess"
+    "game-guess",
+    "leaderboard",
+    "account"
 ];
 
 const DEFAULT_TASKBAR_PINS = [
@@ -52,7 +54,7 @@ const GEAR_ICON_PATH = "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.8
 /*
    App levels (internal rules only, never shown to the user)
    1 CORE      : cannot be put inside a folder, cannot be deleted
-   2 GAME      : can be put inside a folder, cannot be deleted
+   2 GAME      : can be put inside a folder, cannot be deleted (games, Account, Leaderboard)
    3 USER ITEM : user folders and notes - can be put inside a folder and deleted
 */
 const APP_LEVEL = {
@@ -127,6 +129,21 @@ const APP_REGISTRY = {
         group: "game",
         keywords: ["passcode", "hack", "number", "game", "play"],
         icon: lineIcon('<circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle>', "#c084fc")
+    },
+
+    "leaderboard": {
+        level: APP_LEVEL.GAME,
+        label: "Leaderboard",
+        group: "app",
+        keywords: ["ranking", "rank", "scores", "trophy", "top players", "جدول", "رتبه", "امتیاز", "رتبه بندی"],
+        icon: lineIcon('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"></path><path d="M17 4h3v2a3 3 0 0 1-3 3M7 4H4v2a3 3 0 0 0 3 3"></path>', "var(--gold)")
+    },
+    "account": {
+        level: APP_LEVEL.GAME,
+        label: "Account",
+        group: "app",
+        keywords: ["login", "sign in", "register", "sign up", "profile", "user", "avatar", "حساب", "ورود", "ثبت نام", "پروفایل"],
+        icon: lineIcon('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>', "var(--cyan)")
     },
 
     /* Windows that are not desktop icons (they can still show on the taskbar while running) */
@@ -3748,6 +3765,9 @@ if (snakeCanvas) {
         if (snakeScoreEl) {
             snakeScoreEl.textContent = `${score} (Game Over)`;
         }
+
+        // GameLink.js sends the score to the server when the player is logged in
+        window.dispatchEvent(new CustomEvent("pulse:snake-end", { detail: { score } }));
     }
 
     function updateSnake() {
@@ -3794,10 +3814,30 @@ if (snakeCanvas) {
         isRunning = true;
         drawGame();
         gameInterval = setInterval(mainSnake, 110);
+
+        window.dispatchEvent(new CustomEvent("pulse:snake-start"));
+    }
+
+    /*
+       Logged-in players first get a game session from the server (GameLink.js).
+       That step never holds the game back for long and never stops it.
+    */
+    let snakeStarting = false;
+
+    async function requestSnakeStart() {
+        if (snakeStarting) return;
+        snakeStarting = true;
+
+        try {
+            if (typeof PulseGameLink !== "undefined") await PulseGameLink.beforeSnakeStart();
+        } finally {
+            snakeStarting = false;
+        }
+        startSnakeGame();
     }
 
     if (snakeStartBtn) {
-        snakeStartBtn.addEventListener("click", startSnakeGame);
+        snakeStartBtn.addEventListener("click", requestSnakeStart);
     }
 
     document.addEventListener("keydown", e => {
@@ -4049,6 +4089,8 @@ if (guessBtn) {
     }
 
     function resetGuessGame(msg) {
+        if (typeof PulseGameLink !== "undefined") PulseGameLink.onGuessRoundReset();
+
         secretNum = Math.floor(Math.random() * 50) + 1;
         attempts = MAX_ATTEMPTS;
         probes = [];
@@ -4061,6 +4103,31 @@ if (guessBtn) {
         }
     }
 
+    /*
+       Ranked mode (logged in): GameLink.js draws the SERVER's answers through this
+       small interface. The secret number then exists only on the server.
+    */
+    window.PulseGuessUI = {
+        setAttempts(left) {
+            attempts = left;
+            if (guessAttemptsBadge) guessAttemptsBadge.textContent = `ATTEMPTS: ${left} / ${MAX_ATTEMPTS}`;
+        },
+        addProbe(val, dir) {
+            probes.push({ val, dir });
+            renderGuessHistory();
+        },
+        setMessage(text, color) {
+            if (!guessMessage) return;
+            guessMessage.textContent = text;
+            guessMessage.style.color = color;
+        },
+        setProximity(percent) {
+            if (guessProximityBar) guessProximityBar.style.width = `${percent}%`;
+        },
+        animate: pulseCardAnimation,
+        reset: resetGuessGame
+    };
+
     function handleGuessSubmit() {
         if (!guessInput) return;
         const val = parseInt(guessInput.value, 10);
@@ -4071,6 +4138,14 @@ if (guessBtn) {
                 guessMessage.textContent = "INVALID INPUT • ENTER [01 - 50]";
                 guessMessage.style.color = "#fb7185";
             }
+            return;
+        }
+
+        // Logged in: the server holds the secret and judges the guess
+        if (typeof PulseGameLink !== "undefined" && PulseGameLink.guessIsRanked()) {
+            PulseGameLink.guessSubmit(val);
+            guessInput.value = "";
+            guessInput.focus();
             return;
         }
 
@@ -4575,39 +4650,83 @@ if (shutdownSysBtn) {
 renderTaskbar();
 
 /* =========================================================
-   MOBILE GUIDE (OPENED FROM THE "?" BUTTON IN SETTINGS)
+   USAGE GUIDES (opened from the two buttons in Settings)
+   - PC / laptop guide
+   - Mobile guide
 ========================================================= */
 
-(function initMobileGuide() {
-    const guide = document.getElementById("pulseMobileGuide");
-    const openBtn = document.getElementById("mobileHelpBtn");
-    const closeBtn = document.getElementById("pulseMobileGuideClose");
-    const gotItBtn = document.getElementById("pulseMobileGuideGotIt");
+function bindGuide({ openButtonId, guideId, closeButtonId, gotItButtonId }) {
+    const guide = document.getElementById(guideId);
+    const openBtn = document.getElementById(openButtonId);
 
     if (!guide || !openBtn) return;
 
-    function openMobileGuide() {
+    function openGuide() {
         guide.classList.add("is-visible");
         guide.setAttribute("aria-hidden", "false");
     }
 
-    function closeMobileGuide() {
+    function closeGuide() {
         guide.classList.remove("is-visible");
         guide.setAttribute("aria-hidden", "true");
     }
 
-    openBtn.addEventListener("click", openMobileGuide);
-    closeBtn?.addEventListener("click", closeMobileGuide);
-    gotItBtn?.addEventListener("click", closeMobileGuide);
+    openBtn.addEventListener("click", openGuide);
+    document.getElementById(closeButtonId)?.addEventListener("click", closeGuide);
+    document.getElementById(gotItButtonId)?.addEventListener("click", closeGuide);
 
     guide.addEventListener("click", e => {
-        if (e.target === guide) closeMobileGuide();
+        if (e.target === guide) closeGuide();
     });
 
     document.addEventListener("keydown", e => {
-        if (e.key === "Escape" && guide.classList.contains("is-visible")) closeMobileGuide();
+        if (e.key === "Escape" && guide.classList.contains("is-visible")) closeGuide();
     });
-})();
+}
+
+bindGuide({
+    openButtonId: "mobileHelpBtn",
+    guideId: "pulseMobileGuide",
+    closeButtonId: "pulseMobileGuideClose",
+    gotItButtonId: "pulseMobileGuideGotIt"
+});
+
+bindGuide({
+    openButtonId: "pcHelpBtn",
+    guideId: "pulsePcGuide",
+    closeButtonId: "pulsePcGuideClose",
+    gotItButtonId: "pulsePcGuideGotIt"
+});
+
+/* =========================================================
+   START MENU: THE USER CARD AT THE BOTTOM
+   Shows the logged-in player (or "Guest") and opens the Account app.
+========================================================= */
+
+function updateStartUserCard() {
+    const avatarEl = document.getElementById("startUserAvatar");
+    const nameEl = document.getElementById("startUserName");
+    if (!avatarEl || !nameEl) return;
+
+    const authed = typeof PulseAuth !== "undefined" && PulseAuth.isAuthed();
+
+    if (authed) {
+        const user = PulseAuth.user;
+        avatarEl.innerHTML = PulseAvatar.html(user.avatar, user.username, 28);
+        nameEl.textContent = user.username;
+    } else {
+        avatarEl.textContent = "G";
+        nameEl.textContent = "Guest • Sign in";
+    }
+}
+
+document.getElementById("startUserBtn")?.addEventListener("click", () => {
+    closeStartMenu();
+    if (typeof PulseAccount !== "undefined") PulseAccount.open();
+});
+
+window.addEventListener("pulse:auth-changed", updateStartUserCard);
+updateStartUserCard();
 
 /* =========================================================
    NO ZOOM / NO TEXT SELECTION (JS PART)
