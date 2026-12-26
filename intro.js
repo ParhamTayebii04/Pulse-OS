@@ -11,6 +11,13 @@
 
     const boot = document.getElementById("boot-intro");
     if (!boot) return;
+    if (window.PulseI18n?.pending) {
+        window.addEventListener("pulse:lang-chosen", () => {
+            const again = document.createElement("script");
+            again.src = "intro.js?v=7"; document.body.appendChild(again);
+        }, { once: true });
+        return;
+    }
 
     let finished = false;
     let progressFrame = null;
@@ -92,9 +99,9 @@
             if (!finished) brand?.classList.add("is-visible");
         }, 100);
 
-        typeLog(logOne, "SEC_AUTH: PARHAM // LEVEL_10 ACCESS", 400, 200);
-        typeLog(logTwo, "LOADING KERNEL: PULSE_OS v2.6.4...", 400, 700);
-        typeLog(logThree, "ENVIRONMENT ONLINE. READY.", 300, 1300);
+        typeLog(logOne, window.L ? L("احراز هویت: پرهام // دسترسی سطح ۱۰", "SEC_AUTH: PARHAM // LEVEL_10 ACCESS") : "SEC_AUTH: PARHAM // LEVEL_10 ACCESS", 400, 200);
+        typeLog(logTwo, window.L ? L("در حال بارگذاری هسته: PULSE_OS v2.6.4...", "LOADING KERNEL: PULSE_OS v2.6.4...") : "LOADING KERNEL: PULSE_OS v2.6.4...", 400, 700);
+        typeLog(logThree, window.L ? L("محیط آنلاین شد. آماده‌ست.", "ENVIRONMENT ONLINE. READY.") : "ENVIRONMENT ONLINE. READY.", 300, 1300);
 
         const startTime = performance.now();
 

@@ -18,6 +18,7 @@ function openWindow(appName) {
     if (!windowElement) return;
 
     windowElement.classList.add("open");
+    if (appName === "launcher" || appName.startsWith("game-")) windowElement.classList.add("maximized");
     bringToFront(windowElement);
     updateTaskbar(appName, true);
 

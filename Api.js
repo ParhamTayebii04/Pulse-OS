@@ -46,7 +46,7 @@ const PulseUtil = {
         const date = new Date(isoText);
         return Number.isNaN(date.getTime())
             ? "—"
-            : date.toLocaleDateString("fa-IR", { year: "numeric", month: "long", day: "numeric" });
+            : date.toLocaleDateString(window.PulseI18n?.lang() === "en" ? "en-US" : "fa-IR", { year: "numeric", month: "long", day: "numeric" });
     },
 
     /* 45 -> "۴۵ ثانیه", 130 -> "۳ دقیقه" */

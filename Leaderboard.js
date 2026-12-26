@@ -38,7 +38,7 @@ const PulseLeaderboard = (() => {
 
         try {
             const data = await PulseApi.get("/games");
-            state.games = data.games.filter(game => game.rankingEnabled);
+            state.games = data.games.filter(game => game.rankingEnabled && !["pulse-tap", "core-surge"].includes(game.slug));
             state.gamesLoaded = true;
         } catch (err) {
             state.games = [];

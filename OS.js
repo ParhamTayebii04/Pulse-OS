@@ -27,9 +27,8 @@ const DEFAULT_DESKTOP_ORDER = [
     "projects",
     "contact",
     "terminal",
-    "game-snake",
-    "game-tictactoe",
-    "game-guess",
+    "launcher",
+    "admin",
     "leaderboard",
     "account"
 ];
@@ -108,6 +107,27 @@ const APP_REGISTRY = {
         group: "app",
         keywords: ["dev terminal", "cmd", "console", "shell", "powershell", "command"],
         icon: lineIcon('<polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line>', "var(--cyan)")
+    },
+    "launcher": {
+        level: APP_LEVEL.GAME,
+        label: "Game Launcher",
+        group: "game",
+        keywords: ["launcher"],
+        icon: '<svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="#35d8dc" stroke-width="1.7" stroke-linejoin="round"><path d="M7 6h10a5 5 0 0 1 5 6l-1 5c-.6 2.500-3 2-5-2H8c-2 4-4.400 4.500-5 2l-1-5a5 5 0 0 1 5-6z"/><path d="M5 11h4l1.500-2.500 2.500 5 1.500-2.500H19" stroke="#e5bd55"/></svg>'
+    },
+    "admin": {
+        level: APP_LEVEL.GAME,
+        label: "Admin",
+        group: "game",
+        keywords: ["admin"],
+        icon: "🛡️"
+    },
+    "game-neon": {
+        level: APP_LEVEL.GAME,
+        label: "Neon Dash 3D",
+        group: "game",
+        keywords: ["game"],
+        icon: "⚡"
     },
     "game-snake": {
         level: APP_LEVEL.GAME,
@@ -3699,8 +3719,35 @@ if (snakeCanvas) {
     const snakeStartBtn = document.getElementById("snakeStartBtn");
 
     const gridSize = 10;
-    const cols = snakeCanvas.width / gridSize;
-    const rows = snakeCanvas.height / gridSize;
+    const LOGICAL = 300;                         // the board is always 30 x 30 cells
+    const cols = LOGICAL / gridSize;
+    const rows = LOGICAL / gridSize;
+    let boardScale = 1;
+
+    // Fill the window: the canvas grows with the space available, the game logic stays 300 x 300
+    function fitSnakeBoard() {
+        const content = snakeCanvas.closest(".window-content");
+        if (!content || !content.clientWidth) return;
+        const style = getComputedStyle(content);
+        const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+        const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+        let others = 0, count = 0;
+        for (const child of content.children) {
+            if (child === snakeCanvas || child.classList.contains("gu-overlay") || child.classList.contains("gu-mute")) continue;
+            const cs = getComputedStyle(child);
+            if (cs.display === "none" || cs.position === "absolute") continue;
+            others += child.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom); count++;
+        }
+        const gap = parseFloat(style.rowGap) || 0;
+        const room = Math.min(content.clientWidth - padX, content.clientHeight - padY - others - gap * count);
+        const size = Math.max(200, Math.min(820, Math.floor(room)));
+        const ratio = window.devicePixelRatio || 1;
+        snakeCanvas.style.width = snakeCanvas.style.height = size + "px";
+        snakeCanvas.width = snakeCanvas.height = Math.round(size * ratio);
+        boardScale = snakeCanvas.width / LOGICAL;
+        drawGame();
+    }
+    new ResizeObserver(fitSnakeBoard).observe(snakeCanvas.closest(".window-content"));
 
     let snake = [{ x: 150, y: 150 }];
     let food = { x: 80, y: 80 };
@@ -3740,8 +3787,9 @@ if (snakeCanvas) {
     function drawGame() {
         if (!sCtx) return;
 
+        sCtx.setTransform(boardScale, 0, 0, boardScale, 0, 0);
         sCtx.fillStyle = "#05080c";
-        sCtx.fillRect(0, 0, snakeCanvas.width, snakeCanvas.height);
+        sCtx.fillRect(0, 0, LOGICAL, LOGICAL);
 
         sCtx.fillStyle = "#fb7185";
         sCtx.shadowBlur = 10;
@@ -3763,7 +3811,7 @@ if (snakeCanvas) {
         gameInterval = null;
         isRunning = false;
         if (snakeScoreEl) {
-            snakeScoreEl.textContent = `${score} (Game Over)`;
+            snakeScoreEl.textContent = String(score);
         }
 
         // GameLink.js sends the score to the server when the player is logged in
@@ -3774,7 +3822,7 @@ if (snakeCanvas) {
         directionChangedThisTick = false;
         const head = { x: snake[0].x + dx, y: snake[0].y + dy };
 
-        if (head.x < 0 || head.x >= snakeCanvas.width || head.y < 0 || head.y >= snakeCanvas.height) {
+        if (head.x < 0 || head.x >= LOGICAL || head.y < 0 || head.y >= LOGICAL) {
             endSnakeGame();
             return;
         }

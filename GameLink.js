@@ -36,17 +36,17 @@ const PulseGameLink = (() => {
 
         // Snake
         setBadge($("snakeModeBadge"), authed ? "ranked" : "guest",
-            authed ? "RANKED • ثبت رکورد فعال" : "GUEST • برای ثبت رکورد وارد شو");
+            authed ? "Ranked" : "Guest");
 
         // Cyber Guess
         const guessRanked = authed && !guess.practice;
         setBadge($("guessModeBadge"), guessRanked ? "ranked" : authed ? "practice" : "guest",
-            guessRanked ? "RANKED" : authed ? "PRACTICE" : "GUEST • وارد شو");
+            guessRanked ? "RANKED" : authed ? "PRACTICE" : "Guest");
 
         const toggle = $("guessModeBtn");
         if (toggle) {
             toggle.hidden = !authed;
-            toggle.textContent = guess.practice ? "برگشت به حالت رتبه‌دار" : "حالت تمرین";
+            toggle.textContent = guess.practice ? "Back to ranked" : "Practice mode";
         }
     }
 
@@ -72,19 +72,11 @@ const PulseGameLink = (() => {
        The game announces itself with the events pulse:snake-start / -end.
     ========================================================= */
 
-    function showSnakeBox(kind, html) {
-        const box = $("snakeRankBox");
-        if (!box) return;
-
-        box.hidden = !html;
-        box.className = `gm-rankbox gm-rankbox--${kind}`;
-        box.innerHTML = html || "";
-    }
+    const overlayOf = id => document.querySelector(`#window-game-${id} .window-content`);
+    const clearOverlay = id => overlayOf(id)?.querySelector(".gu-overlay")?.remove();
 
     async function beforeSnakeStart() {
         snake.sessionId = null;
-        showSnakeBox("info", "");
-
         if (!PulseAuth.isAuthed()) return;
 
         try {
@@ -100,6 +92,7 @@ const PulseGameLink = (() => {
 
     window.addEventListener("pulse:snake-start", () => {
         snake.startedAt = performance.now();
+        clearOverlay("snake");
     });
 
     window.addEventListener("pulse:snake-end", async event => {
@@ -107,53 +100,27 @@ const PulseGameLink = (() => {
         const sessionId = snake.sessionId;
         snake.sessionId = null;
 
+        const best = $("snakeBest");
+        if (best && score > Number(best.textContent)) best.textContent = score;
         if (score <= 0) return;
 
-        // A guest: explain what is missing, with a way to fix it
-        if (!sessionId) {
-            if (!PulseAuth.isAuthed()) {
-                showSnakeBox("info", `
-                    <span>امتیاز ${PulseUtil.number(score)} ثبت نشد، چون وارد حساب نیستی.</span>
-                    <button type="button" class="acc-btn acc-btn--small" data-gm="login">ورود / ثبت‌نام</button>`);
-            }
-            return;
-        }
+        const card = PulseGameUI.result(overlayOf("snake"), {
+            title: "Game over", score,
+            again: () => $("snakeStartBtn")?.click(),
+            board: () => openBoard(SNAKE_SLUG)
+        });
 
-        showSnakeBox("info", `<span class="acc-spinner"></span><span>در حال ثبت امتیاز…</span>`);
+        if (!sessionId) { PulseAuth.isAuthed() ? card.fail() : card.guest(); return; }
 
         const durationMs = Math.max(0, Math.round(performance.now() - snake.startedAt));
-
         try {
-            const result = await PulseApi.post(`/games/${SNAKE_SLUG}/submit-score`, {
-                body: { sessionId, score, durationMs }
-            });
-
-            if (result.accepted) {
-                window.dispatchEvent(new CustomEvent("pulse:score-saved", { detail: { game: SNAKE_SLUG } }));
-
-                showSnakeBox("success", `
-                    <strong>${result.isPersonalBest ? "🏆 رکورد شخصی جدید!" : "امتیاز ثبت شد"}</strong>
-                    <span>امتیاز <b class="acc-mono">${PulseUtil.number(score)}</b> · رتبه‌ی تو <b class="acc-mono">#${PulseUtil.number(result.rank)}</b>
-                    ${result.isPersonalBest ? "" : ` · بهترین تو <b class="acc-mono">${PulseUtil.number(result.bestScore)}</b>`}</span>
-                    <button type="button" class="acc-btn acc-btn--small acc-btn--ghost" data-gm="board" data-slug="${SNAKE_SLUG}">جدول رتبه‌بندی</button>`);
-            } else {
-                // "flagged": saved for review, not ranked
-                showSnakeBox("warn", `<span>امتیاز شما برای بررسی ثبت شد و فعلاً در جدول نمایش داده نمی‌شود.</span>`);
-            }
+            const result = await PulseApi.post(`/games/${SNAKE_SLUG}/submit-score`, { body: { sessionId, score, durationMs } });
+            if (result.accepted) window.dispatchEvent(new CustomEvent("pulse:score-saved", { detail: { game: SNAKE_SLUG } }));
+            card.set(result);
         } catch (error) {
-            showSnakeBox("error", `<span>${PulseUtil.escape(error.userMessage)}</span>`);
+            card.fail();
         }
     });
-
-    $("snakeRankBox")?.addEventListener("click", handleBoxClick);
-
-    function handleBoxClick(event) {
-        const target = event.target.closest("[data-gm]");
-        if (!target) return;
-
-        if (target.dataset.gm === "login") PulseAccount.requestLogin();
-        if (target.dataset.gm === "board") openBoard(target.dataset.slug);
-    }
 
     /* =========================================================
        CYBER GUESS
@@ -162,6 +129,7 @@ const PulseGameLink = (() => {
     ========================================================= */
 
     const ui = () => window.PulseGuessUI;
+    const resetGuess = text => { clearOverlay("guess"); resetGuess(text); };
 
     function guessIsRanked() {
         return PulseAuth.isAuthed() && !guess.practice;
@@ -195,10 +163,6 @@ const PulseGameLink = (() => {
         guess.sessionId = data.sessionId;
         guess.lo = data.rules.min;
         guess.hi = data.rules.max;
-    }
-
-    function scheduleNextRound(delay = 3500) {
-        setTimeout(() => ui().reset("SYSTEM RE-LOCKED • NEW PASSCODE READY"), delay);
     }
 
     async function guessSubmit(value) {
@@ -237,20 +201,26 @@ const PulseGameLink = (() => {
                 ui().animate("win");
 
                 window.dispatchEvent(new CustomEvent("pulse:score-saved", { detail: { game: GUESS_SLUG } }));
-                if (result.isPersonalBest) PulseToast.success("🏆 رکورد شخصی جدید در Cyber Guess!");
+                PulseGameUI.result(overlayOf("guess"), {
+                    title: "Access granted", score: result.score,
+                    again: () => resetGuess("SYSTEM RE-LOCKED • NEW PASSCODE READY"),
+                    board: () => openBoard(GUESS_SLUG)
+                }).set(result);
             } else {
                 ui().addProbe(value, value < result.secret ? "low" : "high");
                 ui().setMessage(`LOCKED OUT • PASSCODE WAS ${String(result.secret).padStart(2, "0")}`, "#fb7185");
                 ui().animate("shake");
+                PulseGameUI.result(overlayOf("guess"), {
+                    title: "Locked out", score: result.secret, unit: "the passcode was", plain: true,
+                    again: () => resetGuess("SYSTEM RE-LOCKED • NEW PASSCODE READY")
+                });
             }
-
-            scheduleNextRound();
         } catch (error) {
             if (error.code === "concurrent_request" || error.code === "cancelled") return;
 
             // This round cannot go on (expired / closed elsewhere): start fresh
             if (["session_expired", "session_not_found", "session_already_used"].includes(error.code)) {
-                ui().reset("SESSION ENDED • NEW PASSCODE READY");
+                resetGuess("SESSION ENDED • NEW PASSCODE READY");
                 return;
             }
 
@@ -264,7 +234,7 @@ const PulseGameLink = (() => {
     $("guessModeBtn")?.addEventListener("click", () => {
         guess.practice = !guess.practice;
         updateBadges();
-        ui()?.reset(guess.practice ? "PRACTICE MODE • NOT RANKED" : "RANKED MODE • GOOD LUCK");
+        resetGuess(guess.practice ? "PRACTICE MODE • NOT RANKED" : "RANKED MODE • GOOD LUCK");
     });
 
     $("guessModeBadge")?.addEventListener("click", () => {
@@ -288,7 +258,7 @@ const PulseGameLink = (() => {
         if (event.detail.reason === "init") return;
 
         // A round that was running in the other mode must not continue
-        if (ui()) ui().reset("MODE CHANGED • NEW PASSCODE READY");
+        if (ui()) resetGuess("MODE CHANGED • NEW PASSCODE READY");
     });
 
     updateBadges();

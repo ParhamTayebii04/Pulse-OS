@@ -13,6 +13,13 @@
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- CSS -->
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+    <link rel="shortcut icon" href="favicon.ico">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta name="theme-color" content="#05080c">
+    <script src="i18n-dict.js?v=4"></script>
+    <script src="i18n.js?v=3"></script>
     <link rel="stylesheet" href="Base.css?v=6">
     <link rel="stylesheet" href="Desktop.css?v=6">
     <link rel="stylesheet" href="Windows.css?v=6">
@@ -267,6 +274,7 @@
             animation: pulseSlideFadeIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
         }
     </style>
+    <link rel="stylesheet" href="Launcher.css?v=22">
 </head>
 
 <body>
@@ -362,32 +370,16 @@
                 <span>Contact</span>
             </button>
 
-            <button class="desktop-icon" data-app="game-snake" data-system-app="true" type="button">
-                <div class="app-icon-box green-glow" style="display: grid; place-items: center; font-size: 20px;">
-                    🐍
-                </div>
-                <span>Snake</span>
+            <button class="desktop-icon" data-app="launcher" data-system-app="true" type="button">
+                <div class="app-icon-box green-glow" style="display: grid; place-items: center; font-size: 20px;"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="#35d8dc" stroke-width="1.7" stroke-linejoin="round"><path d="M7 6h10a5 5 0 0 1 5 6l-1 5c-.6 2.500-3 2-5-2H8c-2 4-4.400 4.500-5 2l-1-5a5 5 0 0 1 5-6z"/><path d="M5 11h4l1.500-2.500 2.500 5 1.500-2.500H19" stroke="#e5bd55"/></svg></div>
+                <span>Game Launcher</span>
             </button>
 
-            <button class="desktop-icon" data-app="game-tictactoe" data-system-app="true" type="button">
-                <div class="app-icon-box gold-glow">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                </div>
-                <span>Tic-Tac-Toe</span>
-            </button>
+            
 
-            <button class="desktop-icon" data-app="game-guess" data-system-app="true" type="button">
-                <div class="app-icon-box purple-glow">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <circle cx="12" cy="12" r="6"></circle>
-                        <circle cx="12" cy="12" r="2"></circle>
-                    </svg>
-                </div>
-                <span>Cyber Guess</span>
+            <button class="desktop-icon" data-app="admin" data-system-app="true" type="button">
+                <div class="app-icon-box green-glow" style="display: grid; place-items: center; font-size: 20px;">🛡️</div>
+                <span>Admin</span>
             </button>
 
             <button class="desktop-icon" data-app="leaderboard" data-system-app="true" type="button">
@@ -556,7 +548,7 @@
                                     📅 Persian Date
                                 </button>
                                 <button type="button" id="pcPresetMathBtn" style="padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(34,211,238,0.35); background: rgba(34,211,238,0.1); color: var(--cyan); font-family: var(--font-code); font-size: 9px; cursor: pointer;">
-                                    🚀 CPU Speed (1M)
+                                    <svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="#35d8dc" stroke-width="1.7" stroke-linejoin="round"><path d="M7 6h10a5 5 0 0 1 5 6l-1 5c-.6 2.500-3 2-5-2H8c-2 4-4.400 4.500-5 2l-1-5a5 5 0 0 1 5-6z"/><path d="M5 11h4l1.500-2.500 2.500 5 1.500-2.500H19" stroke="#e5bd55"/></svg> CPU Speed (1M)
                                 </button>
                             </div>
                         </div>
@@ -678,7 +670,7 @@
                 </div>
             </div>
 
-            <div class="terminal-body">
+            <div class="terminal-body" data-no-i18n>
                 <div class="terminal-output" id="terminalOutput">
                     <div class="terminal-line"><span class="terminal-green">PULSE OS v1.0.0</span></div>
                     <div class="terminal-line">System initialized successfully.</div>
@@ -898,6 +890,14 @@
                                 ARRANGE
                             </button>
                         </div>
+
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.03);">
+                            <div>
+                                <strong style="display: block; font-family: var(--font-code); font-size: 11px; color: var(--text);">Language</strong>
+                                <span dir="rtl" style="display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px;">زبان کل سایت: فارسی یا انگلیسی</span>
+                            </div>
+                            <button id="langSwitch" class="lang-switch" type="button" role="switch" aria-label="Language" data-no-i18n><i></i><span>FA</span><span>EN</span></button>
+                        </div>
                     </div>
                 </div>
 
@@ -1089,6 +1089,42 @@
             <div class="window-content acc-content" id="leaderboardBody"></div>
         </section>
 
+        <section class="app-window" id="window-launcher" data-window="launcher">
+            <div class="window-titlebar">
+                <div class="window-title"><span class="window-icon"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="#35d8dc" stroke-width="1.7" stroke-linejoin="round"><path d="M7 6h10a5 5 0 0 1 5 6l-1 5c-.6 2.500-3 2-5-2H8c-2 4-4.400 4.500-5 2l-1-5a5 5 0 0 1 5-6z"/><path d="M5 11h4l1.500-2.500 2.500 5 1.500-2.500H19" stroke="#e5bd55"/></svg></span><span>Game Launcher</span></div>
+                <div class="window-controls">
+                    <button class="window-btn minimize" type="button" aria-label="Minimize">−</button>
+                    <button class="window-btn maximize" type="button" aria-label="Maximize">□</button>
+                    <button class="window-btn close" type="button" aria-label="Close">×</button>
+                </div>
+            </div>
+            <div class="window-content" id="launcherBody"></div>
+        </section>
+
+        <section class="app-window" id="window-admin" data-window="admin">
+            <div class="window-titlebar">
+                <div class="window-title"><span class="window-icon">🛡️</span><span>Admin</span></div>
+                <div class="window-controls">
+                    <button class="window-btn minimize" type="button" aria-label="Minimize">−</button>
+                    <button class="window-btn maximize" type="button" aria-label="Maximize">□</button>
+                    <button class="window-btn close" type="button" aria-label="Close">×</button>
+                </div>
+            </div>
+            <div class="window-content" id="adminBody"></div>
+        </section>
+
+        <section class="app-window" id="window-game-neon" data-window="game-neon">
+            <div class="window-titlebar">
+                <div class="window-title"><span class="window-icon">⚡</span><span>Neon Dash 3D</span></div>
+                <div class="window-controls">
+                    <button class="window-btn minimize" type="button" aria-label="Minimize">−</button>
+                    <button class="window-btn maximize" type="button" aria-label="Maximize">□</button>
+                    <button class="window-btn close" type="button" aria-label="Close">×</button>
+                </div>
+            </div>
+            <div class="window-content" id="neonBody"></div>
+        </section>
+
         <section class="app-window" id="window-game-snake" data-window="game-snake">
             <div class="window-titlebar">
                 <div class="window-title">
@@ -1102,25 +1138,22 @@
                 </div>
             </div>
             <div class="window-content" style="display: flex; flex-direction: column; align-items: center; justify-content: center; background: #020408; padding: 14px;">
-                <div style="font-family: var(--font-code); font-size: 12px; color: var(--gold); margin-bottom: 6px;">
-                    Score: <span id="snakeScore">0</span> | Swipe or Keys
-                </div>
+                <div class="gu-pills"><div class="gu-pill gu-pill--gold" title="Score"><svg class="gu-ic" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7" fill="#fb7185"/><path d="M12 7c0-2 1-3 3-3" stroke="#6ee7b7" stroke-width="2" fill="none" stroke-linecap="round"/></svg><b id="snakeScore">0</b></div><div class="gu-pill" title="Best this session"><svg class="gu-ic" viewBox="0 0 24 24" fill="none" stroke="#e5bd55" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 14v4M8 20h8"/></svg><b id="snakeBest">0</b></div></div>
                 <div class="gm-badge-row" dir="rtl"><span id="snakeModeBadge" class="gm-badge gm-badge--guest" role="status"></span></div>
                 <canvas id="snakeCanvas" width="300" height="300" style="border: 1px solid var(--border-gold); border-radius: 8px; background: #05080c; touch-action: none;"></canvas>
 
-                <div class="snake-mobile-pad" style="display: grid; grid-template-columns: repeat(3, 44px); gap: 6px; margin-top: 12px; user-select: none;">
+                <div class="snake-mobile-pad">
                     <span></span>
-                    <button type="button" class="snake-dir-btn" data-dir="up" aria-label="Move Up" style="height: 40px; border-radius: 8px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text); font-size: 14px;">▲</button>
+                    <button type="button" class="snake-dir-btn" data-dir="up" aria-label="Move Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
                     <span></span>
-                    <button type="button" class="snake-dir-btn" data-dir="left" aria-label="Move Left" style="height: 40px; border-radius: 8px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text); font-size: 14px;">◀</button>
-                    <button type="button" class="snake-dir-btn" data-dir="down" aria-label="Move Down" style="height: 40px; border-radius: 8px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text); font-size: 14px;">▼</button>
-                    <button type="button" class="snake-dir-btn" data-dir="right" aria-label="Move Right" style="height: 40px; border-radius: 8px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text); font-size: 14px;">▶</button>
+                    <button type="button" class="snake-dir-btn" data-dir="left" aria-label="Move Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+                    <button type="button" class="snake-dir-btn" data-dir="down" aria-label="Move Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+                    <button type="button" class="snake-dir-btn" data-dir="right" aria-label="Move Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
                 </div>
 
-                <button id="snakeStartBtn" type="button" style="margin-top: 12px; padding: 8px 16px; background: rgba(212,175,55,0.15); border: 1px solid var(--border-gold); color: var(--gold); border-radius: 6px; cursor: pointer; font-family: var(--font-code); font-size: 10px;">
+                <button id="snakeStartBtn" type="button" class="snake-start" style=" padding: 8px 16px; background: rgba(212,175,55,0.15); border: 1px solid var(--border-gold); color: var(--gold); border-radius: 6px; cursor: pointer; font-family: var(--font-code); font-size: 10px;">
                     Start / Restart
                 </button>
-                <div id="snakeRankBox" class="gm-rankbox" dir="rtl" hidden></div>
             </div>
         </section>
 
@@ -1139,7 +1172,7 @@
                 </div>
             </div>
             <div class="window-content" style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
-                <div class="gm-badge-row" dir="rtl"><span class="gm-badge gm-badge--muted">UNRANKED • فقط برای تفریح</span></div>
+                <div class="gm-badge-row" dir="rtl"><span class="gm-badge gm-badge--muted">Just for fun</span></div>
                 <div id="tttStatus" style="font-family: var(--font-code); font-size: 12px; color: var(--text-soft); margin-bottom: 15px;">
                     Your Turn (X)
                 </div>
@@ -1311,15 +1344,15 @@
         <div class="pulse-guide__card">
             <button id="pulseGuideClose" class="pulse-guide__close" type="button" aria-label="Close guide" style="right: auto; left: 12px;">×</button>
             <div class="pulse-guide__icon">⌁</div>
-            <h2>به پالس خوش آمدید</h2>
-            <p>پالس یک محیط دسکتاپ تعاملی برای نمایش نمونه‌کارها و پروژه‌های پرهام طیبی است.</p>
+            <h2 data-en="Welcome to Pulse">به پالس خوش آمدید</h2>
+            <p data-en="Pulse is an interactive desktop environment that showcases Parham Tayebi&#x27;s portfolio and projects.">پالس یک محیط دسکتاپ تعاملی برای نمایش نمونه‌کارها و پروژه‌های پرهام طیبی است.</p>
             <ul>
-                <li>برای باز کردن برنامه‌ها در دسکتاپ <strong>دابل‌کلیک</strong> و در موبایل <strong>تک‌لمس</strong> کنید.</li>
-                <li>راست‌کلیک روی دسکتاپ، فولدرها، نوت‌ها و This PC امکانات اختصاصی ویندوزی دارد.</li>
-                <li>آیتم‌های حذف‌شده به <strong>Recycle Bin</strong> منتقل می‌شوند و قابل بازگردانی هستند.</li>
-                <li>با راست‌کلیک روی آیکون برنامه‌ها می‌توانید آن‌ها را به <strong>تسک‌بار پین</strong> یا از آن جدا کنید. دکمه ویندوز هم جستجوی برنامه‌ها را دارد.</li>
+                <li data-en="To open apps, &lt;strong&gt;double-click&lt;/strong&gt; on desktop and &lt;strong&gt;tap once&lt;/strong&gt; on mobile.">برای باز کردن برنامه‌ها در دسکتاپ <strong>دابل‌کلیک</strong> و در موبایل <strong>تک‌لمس</strong> کنید.</li>
+                <li data-en="Right-clicking the desktop, folders, notes and This PC gives you Windows-style options.">راست‌کلیک روی دسکتاپ، فولدرها، نوت‌ها و This PC امکانات اختصاصی ویندوزی دارد.</li>
+                <li data-en="Deleted items go to the &lt;strong&gt;Recycle Bin&lt;/strong&gt; and can be restored.">آیتم‌های حذف‌شده به <strong>Recycle Bin</strong> منتقل می‌شوند و قابل بازگردانی هستند.</li>
+                <li data-en="Right-click an app icon to &lt;strong&gt;pin it to the taskbar&lt;/strong&gt; or unpin it. The Windows button also searches your apps.">با راست‌کلیک روی آیکون برنامه‌ها می‌توانید آن‌ها را به <strong>تسک‌بار پین</strong> یا از آن جدا کنید. دکمه ویندوز هم جستجوی برنامه‌ها را دارد.</li>
             </ul>
-            <button id="pulseGuideGotIt" class="pulse-guide__button" type="button">متوجه شدم</button>
+            <button id="pulseGuideGotIt" class="pulse-guide__button" type="button" data-en="Got it">متوجه شدم</button>
         </div>
     </div>
 
@@ -1329,19 +1362,19 @@
         <div class="pulse-guide__card">
             <button id="pulsePcGuideClose" class="pulse-guide__close" type="button" aria-label="Close guide" style="right: auto; left: 12px;">×</button>
             <div class="pulse-guide__icon">💻</div>
-            <h2>راهنمای کامپیوتر و لپ‌تاپ</h2>
-            <p>PULSE مثل یک ویندوز کوچک کار می‌کند. نکته‌های اصلی:</p>
+            <h2 data-en="Computer &amp; laptop guide">راهنمای کامپیوتر و لپ‌تاپ</h2>
+            <p data-en="PULSE works like a tiny Windows. The essentials:">PULSE مثل یک ویندوز کوچک کار می‌کند. نکته‌های اصلی:</p>
             <ul>
-                <li><strong>دابل‌کلیک</strong> روی آیکون‌ها برنامه را باز می‌کند. نوار بالای هر پنجره را بکشید تا جابه‌جا شود؛ دکمه‌های گوشه‌اش کوچک، بزرگ و بسته می‌کنند.</li>
-                <li>روی فضای خالی دسکتاپ <strong>بکشید</strong> تا کادر انتخاب بسازید. با <strong>Ctrl + کلیک</strong> چند آیکون را با هم انتخاب کنید و دسته‌جمعی بکشید. آیکون‌ها هیچ‌وقت داخل هم نمی‌روند.</li>
-                <li><strong>راست‌کلیک</strong> روی آیکون، فولدر، نوت، دکمه‌ی تسک‌بار یا دسکتاپ منوی مخصوص همان را باز می‌کند: تغییر نام، حذف، ساخت فولدر و نوت، و <strong>Pin to taskbar</strong>.</li>
-                <li>فولدر و نوت را روی یک <strong>فولدر</strong> بکشید تا داخلش بروند. کلید <strong>Delete</strong> انتخاب‌ها را به سطل می‌برد و از <strong>Recycle Bin</strong> با انیمیشن برمی‌گردند.</li>
-                <li>دکمه‌ی <strong>ویندوز</strong> پایین سمت چپ: بنویسید تا برنامه، فولدر و نوت‌هایتان پیدا شوند. دکمه‌ی خاموش و ری‌استارت هم آنجاست.</li>
-                <li><strong>This PC</strong> مثل File Explorer است: همه‌ی فولدرها، نوت‌ها و برنامه‌ها، با نمای آیکونی یا جزئیات و جستجو.</li>
-                <li>برنامه‌ی <strong>Account</strong> (یا دکمه‌ی کنار ساعت): ثبت‌نام با تأیید ایمیل، ورود و پروفایل. با حساب، Snake و Cyber Guess رکورد شما را در <strong>Leaderboard</strong> ثبت می‌کنند؛ بدون حساب هم همه‌ی بازی‌ها آزادند.</li>
-                <li>در <strong>Terminal</strong> دستور <code dir="ltr">help</code> را بزنید. کلید <code dir="ltr">F11</code> سایت را تمام‌صفحه می‌کند و <code dir="ltr">Esc</code> منوها را می‌بندد.</li>
+                <li data-en="&lt;strong&gt;Double-click&lt;/strong&gt; an icon to open the app. Drag a window&#x27;s title bar to move it; the corner buttons minimize, maximize and close."><strong>دابل‌کلیک</strong> روی آیکون‌ها برنامه را باز می‌کند. نوار بالای هر پنجره را بکشید تا جابه‌جا شود؛ دکمه‌های گوشه‌اش کوچک، بزرگ و بسته می‌کنند.</li>
+                <li data-en="&lt;strong&gt;Drag&lt;/strong&gt; on an empty desktop area to draw a selection box. &lt;strong&gt;Ctrl + click&lt;/strong&gt; to select several icons and drag them together. Icons never overlap.">روی فضای خالی دسکتاپ <strong>بکشید</strong> تا کادر انتخاب بسازید. با <strong>Ctrl + کلیک</strong> چند آیکون را با هم انتخاب کنید و دسته‌جمعی بکشید. آیکون‌ها هیچ‌وقت داخل هم نمی‌روند.</li>
+                <li data-en="&lt;strong&gt;Right-click&lt;/strong&gt; an icon, folder, note, taskbar button or the desktop to open its own menu: rename, delete, create folder or note, and &lt;strong&gt;Pin to taskbar&lt;/strong&gt;."><strong>راست‌کلیک</strong> روی آیکون، فولدر، نوت، دکمه‌ی تسک‌بار یا دسکتاپ منوی مخصوص همان را باز می‌کند: تغییر نام، حذف، ساخت فولدر و نوت، و <strong>Pin to taskbar</strong>.</li>
+                <li data-en="Drag a folder or note onto a &lt;strong&gt;folder&lt;/strong&gt; to put it inside. The &lt;strong&gt;Delete&lt;/strong&gt; key sends selections to the bin, and from the &lt;strong&gt;Recycle Bin&lt;/strong&gt; they come back with an animation.">فولدر و نوت را روی یک <strong>فولدر</strong> بکشید تا داخلش بروند. کلید <strong>Delete</strong> انتخاب‌ها را به سطل می‌برد و از <strong>Recycle Bin</strong> با انیمیشن برمی‌گردند.</li>
+                <li data-en="The &lt;strong&gt;Windows&lt;/strong&gt; button at bottom left: type to find apps, folders and notes. The shut down and restart buttons are there too.">دکمه‌ی <strong>ویندوز</strong> پایین سمت چپ: بنویسید تا برنامه، فولدر و نوت‌هایتان پیدا شوند. دکمه‌ی خاموش و ری‌استارت هم آنجاست.</li>
+                <li data-en="&lt;strong&gt;This PC&lt;/strong&gt; works like File Explorer: all folders, notes and apps, with icon or details view and search."><strong>This PC</strong> مثل File Explorer است: همه‌ی فولدرها، نوت‌ها و برنامه‌ها، با نمای آیکونی یا جزئیات و جستجو.</li>
+                <li data-en="The &lt;strong&gt;Account&lt;/strong&gt; app (or the button next to the clock): register with email verification, sign in and manage your profile. With an account, Snake and Cyber Guess save your score to the &lt;strong&gt;Leaderboard&lt;/strong&gt;; without one, every game is still free to play.">برنامه‌ی <strong>Account</strong> (یا دکمه‌ی کنار ساعت): ثبت‌نام با تأیید ایمیل، ورود و پروفایل. با حساب، Snake و Cyber Guess رکورد شما را در <strong>Leaderboard</strong> ثبت می‌کنند؛ بدون حساب هم همه‌ی بازی‌ها آزادند.</li>
+                <li data-en="In the &lt;strong&gt;Terminal&lt;/strong&gt; type &lt;code dir=&quot;ltr&quot;&gt;help&lt;/code&gt;. The &lt;code dir=&quot;ltr&quot;&gt;F11&lt;/code&gt; key makes the site fullscreen and &lt;code dir=&quot;ltr&quot;&gt;Esc&lt;/code&gt; closes menus.">در <strong>Terminal</strong> دستور <code dir="ltr">help</code> را بزنید. کلید <code dir="ltr">F11</code> سایت را تمام‌صفحه می‌کند و <code dir="ltr">Esc</code> منوها را می‌بندد.</li>
             </ul>
-            <button id="pulsePcGuideGotIt" class="pulse-guide__button" type="button">متوجه شدم</button>
+            <button id="pulsePcGuideGotIt" class="pulse-guide__button" type="button" data-en="Got it">متوجه شدم</button>
         </div>
     </div>
 
@@ -1350,19 +1383,19 @@
         <div class="pulse-guide__card">
             <button id="pulseMobileGuideClose" class="pulse-guide__close" type="button" aria-label="Close guide" style="right: auto; left: 12px;">×</button>
             <div class="pulse-guide__icon">📱</div>
-            <h2>راهنمای استفاده در موبایل</h2>
-            <p>همه امکانات دسکتاپ روی موبایل هم هست، فقط با لمس:</p>
+            <h2 data-en="Mobile guide">راهنمای استفاده در موبایل</h2>
+            <p data-en="Everything on desktop works on mobile too, just by touch:">همه امکانات دسکتاپ روی موبایل هم هست، فقط با لمس:</p>
             <ul>
-                <li><strong>تک‌لمس</strong> روی آیکون‌ها، فولدرها و نوت‌ها آن‌ها را باز می‌کند.</li>
-                <li>به‌جای راست‌کلیک، <strong>انگشت را روی آیتم نگه دارید</strong> تا منو باز شود: تغییر نام، حذف، پین به تسک‌بار و انتقال به دسکتاپ.</li>
-                <li>نگه داشتن انگشت روی <strong>فضای خالی دسکتاپ</strong> منوی ساخت فولدر و نوت را باز می‌کند.</li>
-                <li>برای قرار دادن آیتم در فولدر، فولدر را باز کنید و از <strong>Add existing item</strong> استفاده کنید (کشیدن و رها کردن فقط روی کامپیوتر است).</li>
-                <li>دکمه <strong>ویندوز</strong> پایین صفحه، جستجوی برنامه‌ها، فولدرها و نوت‌ها و خاموش یا ری‌استارت را دارد.</li>
-                <li>نوار تسک‌بار را می‌توانید <strong>به چپ و راست بکشید</strong>؛ برنامه‌های بازِ پین‌نشده فقط تا زمان بسته شدن آنجا می‌مانند.</li>
-                <li>حذف‌شده‌ها در <strong>Recycle Bin</strong> می‌مانند و قابل بازگردانی هستند.</li>
-                <li>برای ثبت رکورد در جدول رتبه‌بندی، در برنامه <strong>Account</strong> وارد شوید؛ بازی‌ها بدون حساب هم کار می‌کنند.</li>
+                <li data-en="&lt;strong&gt;Tap once&lt;/strong&gt; on icons, folders and notes to open them."><strong>تک‌لمس</strong> روی آیکون‌ها، فولدرها و نوت‌ها آن‌ها را باز می‌کند.</li>
+                <li data-en="Instead of right-click, &lt;strong&gt;press and hold an item&lt;/strong&gt; to open its menu: rename, delete, pin to taskbar and move to desktop.">به‌جای راست‌کلیک، <strong>انگشت را روی آیتم نگه دارید</strong> تا منو باز شود: تغییر نام، حذف، پین به تسک‌بار و انتقال به دسکتاپ.</li>
+                <li data-en="Pressing and holding on an &lt;strong&gt;empty desktop area&lt;/strong&gt; opens the new folder and note menu.">نگه داشتن انگشت روی <strong>فضای خالی دسکتاپ</strong> منوی ساخت فولدر و نوت را باز می‌کند.</li>
+                <li data-en="To put an item in a folder, open the folder and use &lt;strong&gt;Add existing item&lt;/strong&gt; (drag and drop works on computers only).">برای قرار دادن آیتم در فولدر، فولدر را باز کنید و از <strong>Add existing item</strong> استفاده کنید (کشیدن و رها کردن فقط روی کامپیوتر است).</li>
+                <li data-en="The &lt;strong&gt;Windows&lt;/strong&gt; button at the bottom lets you search apps, folders and notes, and shut down or restart.">دکمه <strong>ویندوز</strong> پایین صفحه، جستجوی برنامه‌ها، فولدرها و نوت‌ها و خاموش یا ری‌استارت را دارد.</li>
+                <li data-en="You can &lt;strong&gt;drag the taskbar left and right&lt;/strong&gt;; open apps that aren&#x27;t pinned stay there only until they&#x27;re closed.">نوار تسک‌بار را می‌توانید <strong>به چپ و راست بکشید</strong>؛ برنامه‌های بازِ پین‌نشده فقط تا زمان بسته شدن آنجا می‌مانند.</li>
+                <li data-en="Deleted items stay in the &lt;strong&gt;Recycle Bin&lt;/strong&gt; and can be restored.">حذف‌شده‌ها در <strong>Recycle Bin</strong> می‌مانند و قابل بازگردانی هستند.</li>
+                <li data-en="To save scores on the leaderboard, sign in from the &lt;strong&gt;Account&lt;/strong&gt; app; games also work without an account.">برای ثبت رکورد در جدول رتبه‌بندی، در برنامه <strong>Account</strong> وارد شوید؛ بازی‌ها بدون حساب هم کار می‌کنند.</li>
             </ul>
-            <button id="pulseMobileGuideGotIt" class="pulse-guide__button" type="button">متوجه شدم</button>
+            <button id="pulseMobileGuideGotIt" class="pulse-guide__button" type="button" data-en="Got it">متوجه شدم</button>
         </div>
     </div>
 
@@ -1371,14 +1404,18 @@
 
     <!-- JavaScript -->
     <script src="PulseBG.js?v=6"></script>
-    <script src="OS.js?v=6"></script>
-    <script src="Api.js?v=6"></script>
-    <script src="Account.js?v=6"></script>
-    <script src="Leaderboard.js?v=6"></script>
-    <script src="GameLink.js?v=6"></script>
+    <script src="OS.js?v=20"></script>
+    <script src="Api.js?v=20"></script>
+    <script src="Account.js?v=20"></script>
+    <script src="Leaderboard.js?v=20"></script>
+    <script src="GameUI.js?v=3"></script>
+    <script src="GameLink.js?v=20"></script>
     <script src="TerminalCommands.js?v=6"></script>
-    <script src="Main.js?v=6"></script>
-    <script src="intro.js?v=6" defer></script>
+    <script src="Main.js?v=20"></script>
+    <script src="GameLibrary.js?v=23"></script>
+    <script src="Launcher.js?v=23"></script>
+    <script src="Arcade.js?v=22"></script>
+    <script src="intro.js?v=21" defer></script>
 
 </body>
 </html>
