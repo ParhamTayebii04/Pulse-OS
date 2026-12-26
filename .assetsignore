@@ -1,0 +1,15 @@
+# Files in this list are NOT published on the website (Cloudflare Workers Static Assets)
+backend
+database
+node_modules
+.wrangler
+.git
+.github
+.dev.vars
+.dev.vars.example
+.gitignore
+.assetsignore
+wrangler.jsonc
+package.json
+package-lock.json
+*.md
